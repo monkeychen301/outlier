@@ -3,9 +3,15 @@ import { brand } from "@/config/brand";
 const GRID = [9, 19, 29];
 const ROWS = [10, 20, 30];
 
-/** Outlier mark. "lens": a camera lens with the lime find escaping its orbit.
- * "breakaway": eight dots in formation, one lime dot breaking away. */
-export function LogoMark({ size = 32, className, variant = brand.logo }: { size?: number; className?: string; variant?: "lens" | "breakaway" }) {
+/** Outlier mark. "mascot": the chameleon (default). "lens": a camera lens with the
+ * lime find escaping its orbit. "breakaway": eight dots, one breaking away. */
+export function LogoMark({ size = 32, className = "", variant = brand.logo }: { size?: number; className?: string; variant?: "mascot" | "lens" | "breakaway" }) {
+  if (variant === "mascot") {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- tiny static logo, no optimization needed
+      <img src="/brand/logo-256.png" width={size} height={size} alt="" aria-hidden="true" className={`rounded-[22%] ${className}`} />
+    );
+  }
   if (variant === "lens") {
     return (
       <svg width={size} height={size} viewBox="0 0 48 48" className={className} aria-hidden="true">

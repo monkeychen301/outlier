@@ -42,22 +42,17 @@ export async function renderShareCard(opts: { huntId: string; result: HuntResult
   ctx.fillRect(0, 0, W, H);
 
   // Logo mark + wordmark
-  const s = 2.2;
   const ox = 80;
   const oy = 70;
-  ctx.strokeStyle = "#F4F5F0";
-  ctx.lineWidth = 4.2 * s;
-  ctx.beginPath();
-  ctx.arc(ox + 22 * s, oy + 26 * s, 11.5 * s, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = "#4A4D57";
-  ctx.beginPath();
-  ctx.arc(ox + 22 * s, oy + 26 * s, 3.2 * s, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#C6FF3D";
-  ctx.beginPath();
-  ctx.arc(ox + 36.5 * s, oy + 11.5 * s, 4.4 * s, 0, Math.PI * 2);
-  ctx.fill();
+  const logo = await fetch("/brand/logo-256.png").then((r) => r.blob()).then(loadImage).catch(() => null);
+  if (logo) {
+    ctx.save();
+    roundRect(ctx, ox, oy, 104, 104, 24);
+    ctx.clip();
+    ctx.drawImage(logo, ox, oy, 104, 104);
+    ctx.restore();
+    logo.close();
+  }
   ctx.fillStyle = "#F4F5F0";
   ctx.font = '700 64px "Space Grotesk Variable", sans-serif';
   ctx.textBaseline = "middle";

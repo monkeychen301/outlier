@@ -13,6 +13,8 @@
 
 ## Original assets
 
-The Outlier logo, app icons, navigation icons, illustrations, prompt library, copy and colour system were created for this project. No artwork, prompts, data or interface designs were taken from other apps.
+The chameleon mascot artwork (`brand/mascot-source.png`, used for the logo and app icons) was supplied by the project owner. If it was made with an image generator, check that tool's terms for commercial and trademark use before launch.
+
+The earlier logo concepts in `brand/concepts/`, the navigation icons, illustrations, prompt library, copy and colour system were created for this project. No artwork, prompts, data or interface designs were taken from other apps.
 
 Country flags are rendered from the system's Unicode emoji font.
