@@ -6,7 +6,7 @@ import { PROMPTS_BY_ID } from "../prompts/data";
 import { scoreAnswer, percentileBeaten } from "../scoring/rarity";
 import type { HuntRecord, HuntResult, PromptResult } from "../store/types";
 import { countForAnswer } from "./crowd";
-import { demoPlayers, demoScore } from "./players";
+import { demoBonus, demoPlayers, demoScore } from "./players";
 
 export function computeHuntResult(record: HuntRecord): HuntResult {
   const prompts: PromptResult[] = record.promptIds.map((promptId) => {
@@ -27,16 +27,22 @@ export function computeHuntResult(record: HuntRecord): HuntResult {
     };
   });
   const total = prompts.reduce((s, p) => s + p.score.score, 0);
-  const others = demoPlayers()
-    .map((p) => demoScore(p, record.huntId))
-    .filter((s): s is number => s !== null);
-  const rank = 1 + others.filter((s) => s > total).length;
+  const main = prompts[0]?.score.score ?? 0;
+  // The daily leaderboard ranks the main prompt only.
+  const bonus = total - main;
+  const field = demoPlayers()
+    .map((p) => { const s = demoScore(p, record.huntId); return s === null ? null : { s, b: demoBonus(p, record.huntId) }; })
+    .filter((x): x is { s: number; b: number } => x !== null);
+  const others = field.map((x) => x.s);
+  // Bonus points break ties on the main score.
+  const rank = 1 + field.filter((x) => x.s > main || (x.s === main && x.b > bonus)).length;
   return {
+    main,
     total,
     prompts,
     rank,
     players: others.length + 1,
-    percentile: percentileBeaten(total, others),
+    percentile: percentileBeaten(main, others),
     computedAt: Date.now(),
   };
 }

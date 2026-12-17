@@ -10,6 +10,8 @@ export interface AnalysisResult {
   category: string;
   /** Stable grouping key derived from the category. */
   categoryKey: string;
+  /** Discovery tags (journal collections, SideQuests). Same call, no extra AI cost. */
+  tags: string[];
   /** 0–1. Below the review threshold the result is flagged for human review. */
   confidence: number;
   /** Short, player-facing explanation. */
@@ -23,7 +25,10 @@ export interface AnalysisResult {
 }
 
 export interface AnalyzeInput {
-  prompt: Prompt;
+  /** The prompt being answered. Omitted for free exploration photos. */
+  prompt?: Prompt;
+  /** SideQuest criteria (tags) the photo is meant for, checked in the same call. */
+  questTags?: string[];
   /** Compressed, metadata-free JPEG. */
   image: Blob | null;
   /**

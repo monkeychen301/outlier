@@ -3,9 +3,11 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { useGame, useNow } from "@/components/useGame";
-import { Avatar } from "@/components/ui/Avatar";
+import { OllieAvatar } from "@/components/ollie/Ollie";
+import { demoLook } from "@/lib/demo/looks";
+import type { OllieLook } from "@/lib/store/types";
 import { DemoTag } from "@/components/ui/DemoTag";
-import { buildBoard, type BoardRow, type Period, type Scope } from "@/lib/demo/leaderboard";
+import { buildBoard, buildSchoolBoard, type BoardRow, type Period, type Scope } from "@/lib/demo/leaderboard";
 import { COUNTRY_BY_CODE } from "@/lib/demo/players";
 import { huntIdFor } from "@/lib/time";
 
@@ -28,9 +30,12 @@ export default function LeaderboardPage() {
   const [scope, setScope] = useState<Scope>("global");
   const [period, setPeriod] = useState<Period>("daily");
   const [shown, setShown] = useState(PAGE);
+  const [schools, setSchools] = useState(false);
   const today = t ? huntIdFor(t) : null;
   const rows = useMemo(() => (today ? buildBoard(state, today, scope, period) : []), [state, today, scope, period]);
+  const schoolRows = useMemo(() => (today && scope === "university" && schools ? buildSchoolBoard(state, today, period) : []), [state, today, scope, period, schools]);
   const me = rows.find((r) => r.me);
+  const myLook = state.profile!.ollie;
   const visible = rows.slice(0, shown);
   const profile = state.profile;
   const subtitle =
@@ -83,38 +88,67 @@ export default function LeaderboardPage() {
         </p>
       )}
 
-      {rows.length >= 3 && <Podium rows={rows.slice(0, 3)} />}
+      {scope === "university" && (
+        <div className="mt-3 flex gap-2">
+          {[["Players", false], ["Schools", true]].map(([label, v]) => (
+            <button key={String(label)} onClick={() => setSchools(v as boolean)} aria-pressed={schools === v} className={`min-h-9 rounded-full px-3.5 text-sm font-medium ${schools === v ? "bg-fg text-ink" : "bg-surface text-muted"}`}>{label as string}</button>
+          ))}
+        </div>
+      )}
 
-      <ol className="mt-4 space-y-1.5" aria-label="Rankings">
-        {visible.map((r) => <Row key={r.id} r={r} />)}
-      </ol>
+      {scope === "university" && schools ? (
+        <>
+          <ol className="mt-4 space-y-1.5" aria-label="School standings">
+            {schoolRows.map((r) => (
+              <li key={r.school} className={`flex items-center gap-3 rounded-2xl px-3 py-3 ${r.includesMe ? "bg-lime/10 ring-1 ring-lime/50" : "bg-surface"}`}>
+                <span className="w-8 text-center font-display font-bold tabular text-muted">{r.rank}</span>
+                <span className="flex-1 truncate font-semibold">{r.school}</span>
+                <span className="text-xs text-faint">{r.players} players</span>
+                <span className="w-14 text-right font-display text-lg font-bold tabular">{r.average}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-3 text-xs text-faint">Schools are ranked by average score per hunt played, so size doesn&apos;t matter. A school needs 5 players in the period to appear. Demo data.</p>
+        </>
+      ) : (
+        <>
+          {rows.length >= 3 && <Podium rows={rows.slice(0, 3)} myLook={myLook} />}
+          <ol className="mt-4 space-y-1.5" aria-label="Rankings">
+            {visible.map((r) => <Row key={r.id} r={r} myLook={myLook} />)}
+          </ol>
+        </>
+      )}
       {rows.length === 0 && <p className="mt-10 text-center text-muted">No scores here yet.</p>}
-      {shown < rows.length && (
+      {!(scope === "university" && schools) && shown < rows.length && (
         <button onClick={() => setShown((n) => n + PAGE)} className="mt-3 min-h-12 w-full rounded-full bg-surface font-display font-semibold text-muted hover:text-fg">
           Show more ({(rows.length - shown).toLocaleString()} left)
         </button>
       )}
 
-      {me && me.rank > shown && (
+      {me && me.rank > shown && !(scope === "university" && schools) && (
         <div className="fixed inset-x-0 bottom-[96px] z-30 px-5">
-          <div className="mx-auto max-w-md"><Row r={me} floating /></div>
+          <div className="mx-auto max-w-md"><Row r={me} floating myLook={myLook} /></div>
         </div>
       )}
       <p className="mt-8 text-center text-xs text-faint">
-        Everyone except you is a fictional demo player. School names are for grouping only and don&apos;t imply any affiliation or endorsement.
+        Daily ranks use the main prompt (0–100), with bonus points breaking ties. Weekly and all-time add up main scores, ties share a rank, and players who sit a day out simply score nothing that day. Everyone except you is a fictional demo player. School names are for grouping only and don&apos;t imply any affiliation or endorsement.
       </p>
     </main>
   );
 }
 
-function Podium({ rows }: { rows: BoardRow[] }) {
+function lookFor(r: BoardRow, myLook: OllieLook) {
+  return r.me ? myLook : demoLook(r.id);
+}
+
+function Podium({ rows, myLook }: { rows: BoardRow[]; myLook: OllieLook }) {
   const order = [rows[1], rows[0], rows[2]];
   const heights = ["h-20", "h-28", "h-16"];
   return (
     <div className="mt-6 grid grid-cols-3 items-end gap-2" aria-hidden="true">
       {order.map((r, i) => (
         <div key={r.id} className="flex flex-col items-center">
-          <Avatar name={r.username} hue={r.hue} size={i === 1 ? 56 : 44} ring={r.me} />
+          <OllieAvatar look={lookFor(r, myLook)} size={i === 1 ? 60 : 46} ring={r.me} />
           <div className="mt-2 w-full truncate text-center text-xs font-semibold">{r.username}</div>
           <div className="font-display text-sm font-bold tabular text-muted">{r.score.toLocaleString()}</div>
           <div className={`mt-2 flex w-full items-start justify-center rounded-t-2xl pt-2 font-display text-xl font-bold ${heights[i]} ${i === 1 ? "bg-lime text-ink" : "bg-surface-2"}`}>
@@ -126,12 +160,12 @@ function Podium({ rows }: { rows: BoardRow[] }) {
   );
 }
 
-function Row({ r, floating = false }: { r: BoardRow; floating?: boolean }) {
+function Row({ r, floating = false, myLook }: { r: BoardRow; floating?: boolean; myLook: OllieLook }) {
   const flag = r.country ? COUNTRY_BY_CODE[r.country]?.flag : null;
   return (
     <li className={`flex list-none items-center gap-3 rounded-2xl px-3 py-2.5 ${r.me ? "bg-lime/10 ring-1 ring-lime/50" : "bg-surface"} ${floating ? "shadow-2xl shadow-black backdrop-blur" : ""}`}>
       <span className="w-9 text-center font-display font-bold tabular text-muted">{r.rank}</span>
-      <Avatar name={r.username} hue={r.hue} size={36} ring={r.me} />
+      <OllieAvatar look={lookFor(r, myLook)} size={38} ring={r.me} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <span className="truncate font-semibold">{r.me ? `${r.username} (you)` : r.username}</span>

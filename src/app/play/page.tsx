@@ -4,8 +4,10 @@ import { useSearchParams } from "next/navigation";
 import { HuntPlayer } from "@/components/hunt/HuntPlayer";
 
 function Player() {
-  const practice = useSearchParams().get("practice") === "1";
-  return <HuntPlayer key={practice ? "practice" : "daily"} practice={practice} />;
+  const params = useSearchParams();
+  const practice = params.get("practice") === "1";
+  const prompt = params.get("prompt");
+  return <HuntPlayer key={practice ? "practice" : `daily-${prompt}`} practice={practice} promptId={prompt} />;
 }
 
 export default function PlayPage() {

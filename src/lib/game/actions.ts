@@ -1,21 +1,27 @@
 "use client";
 import { computeHuntResult } from "../demo/results";
 import { promptsForHunt } from "../prompts/schedule";
+import { award, diffRewards, explorePhotoXpToday, syncDerivedXp, type RewardSummary } from "../progression/rewards";
+import { XP } from "../progression/levels";
+import { QUESTS_BY_ID } from "../progression/quests";
+import type { CosmeticSlot } from "../progression/cosmetics";
 import { clearAllLocalData, getState, setState } from "../store/local";
 import { clearPhotos, deletePhoto } from "../store/photos";
-import type { Answer, HuntRecord, Profile } from "../store/types";
-import { DEFAULT_SETTINGS } from "../store/types";
-import { setDemoDayOffset } from "../time";
+import type { Answer, Discovery, GameState, HuntRecord, OllieLook, Profile } from "../store/types";
+import { DEFAULT_LOOK, DEFAULT_SETTINGS } from "../store/types";
+import { huntIdFor, now, setDemoDayOffset } from "../time";
+
+/** Applies an update and reports the rewards it produced. */
+function withRewards(update: (s: GameState) => GameState): RewardSummary {
+  const before = getState();
+  setState((s) => syncDerivedXp(update(s)));
+  return diffRewards(before, getState());
+}
 
 export function createProfile(p: Pick<Profile, "username" | "country" | "university">) {
   setState((s) => ({
     ...s,
-    profile: {
-      ...p,
-      hue: Math.floor(Math.random() * 360),
-      createdAt: Date.now(),
-      settings: DEFAULT_SETTINGS,
-    },
+    profile: { ...p, hue: Math.floor(Math.random() * 360), createdAt: Date.now(), settings: DEFAULT_SETTINGS, ollie: DEFAULT_LOOK },
   }));
 }
 
@@ -23,55 +29,106 @@ export function updateProfile(patch: Partial<Profile>) {
   setState((s) => (s.profile ? { ...s, profile: { ...s.profile, ...patch } } : s));
 }
 
+export function equip(slot: CosmeticSlot, value: string) {
+  setState((s) => (s.profile ? { ...s, profile: { ...s.profile, ollie: { ...s.profile.ollie, [slot]: value } as OllieLook } } : s));
+}
+
+export function markItemsSeen(ids: string[]) {
+  setState((s) => ({ ...s, seenItems: [...new Set([...s.seenItems, ...ids])] }));
+}
+
 export function ensureHunt(huntId: string): HuntRecord {
   const existing = getState().hunts[huntId];
   if (existing) return existing;
-  const record: HuntRecord = {
-    huntId,
-    promptIds: promptsForHunt(huntId).map((p) => p.id),
-    answers: {},
-    index: 0,
-    startedAt: Date.now(),
-  };
+  const record: HuntRecord = { huntId, promptIds: promptsForHunt(huntId).map((p) => p.id), answers: {}, startedAt: Date.now() };
   setState((s) => ({ ...s, hunts: { ...s.hunts, [huntId]: record } }));
   return record;
 }
 
-function patchHunt(huntId: string, fn: (h: HuntRecord) => HuntRecord) {
-  setState((s) => {
+/**
+ * One final answer per prompt. A valid answer also becomes a journal
+ * discovery and earns XP right away; rarity points come when the hunt closes.
+ */
+export function submitHuntAnswer(huntId: string, answer: Answer): RewardSummary {
+  return withRewards((s) => {
     const h = s.hunts[huntId];
-    return h ? { ...s, hunts: { ...s.hunts, [huntId]: fn(h) } } : s;
+    if (!h || h.result || h.answers[answer.promptId]) return s;
+    const isMain = h.promptIds[0] === answer.promptId;
+    const hunt: HuntRecord = {
+      ...h,
+      answers: { ...h.answers, [answer.promptId]: answer },
+      completedAt: h.completedAt ?? (isMain ? Date.now() : undefined),
+    };
+    let next: GameState = { ...s, hunts: { ...s.hunts, [huntId]: hunt } };
+    const a = answer.analysis;
+    if (answer.status === "submitted" && a && a.verdict !== "invalid") {
+      const discovery: Discovery = {
+        id: `hunt:${huntId}:${answer.promptId}`, at: answer.submittedAt, source: "hunt", huntId, promptId: answer.promptId,
+        photoId: answer.photoId, dhash: answer.dhash, subject: a.subject, category: a.category, categoryKey: a.categoryKey, tags: a.tags,
+      };
+      next = { ...next, discoveries: [...next.discoveries.filter((d) => d.id !== discovery.id), discovery] };
+      next = award(next, `hunt:${huntId}:${answer.promptId}`, isMain ? XP.mainValid : XP.bonusValid, isMain ? "Daily Hunt answer" : "Bonus prompt answer");
+    }
+    return next;
   });
 }
 
-/** One final answer per prompt: an existing answer is never overwritten. */
-export function recordAnswer(huntId: string, answer: Answer) {
-  patchHunt(huntId, (h) => {
-    if (h.completedAt || h.answers[answer.promptId]) return h;
-    const answers = { ...h.answers, [answer.promptId]: answer };
-    const nextIndex = h.promptIds.findIndex((id) => !answers[id]);
-    return { ...h, answers, index: nextIndex === -1 ? h.promptIds.length : nextIndex };
+/** A photo taken outside the hunt: for the journal and SideQuests. */
+export function addExploreDiscovery(d: Omit<Discovery, "source">): RewardSummary {
+  return withRewards((s) => {
+    if (s.discoveries.some((x) => x.id === d.id)) return s;
+    let next: GameState = { ...s, discoveries: [...s.discoveries, { ...d, source: "explore" }] };
+    const t = now();
+    if (explorePhotoXpToday(next, t) < XP.explorePhotosPerDay) {
+      next = award(next, `explore:${huntIdFor(t)}:${d.id}`, XP.explorePhoto, "Exploration photo");
+    }
+    return next;
   });
 }
 
-export function goToPrompt(huntId: string, index: number) {
-  patchHunt(huntId, (h) => ({ ...h, index }));
+export function startQuest(id: string) {
+  setState((s) => (s.quests[id] || !QUESTS_BY_ID[id] ? s : { ...s, quests: { ...s.quests, [id]: { startedAt: Date.now() } } }));
 }
 
-export function completeHunt(huntId: string) {
-  patchHunt(huntId, (h) => (h.completedAt ? h : { ...h, completedAt: Date.now() }));
+export function abandonQuest(id: string) {
+  setState((s) => {
+    if (!s.quests[id] || s.quests[id].claimedAt) return s;
+    const quests = { ...s.quests };
+    delete quests[id];
+    return { ...s, quests };
+  });
+}
+
+export function claimQuest(id: string): RewardSummary {
+  return withRewards((s) => {
+    const q = s.quests[id];
+    const quest = QUESTS_BY_ID[id];
+    if (!q || q.claimedAt || !quest) return s;
+    const next = { ...s, quests: { ...s.quests, [id]: { ...q, claimedAt: Date.now() } } };
+    return award(next, `quest:${id}`, quest.xp, `SideQuest: ${quest.title}`);
+  });
 }
 
 /**
- * DEMO: real results are computed server-side after the hunt closes. In
- * Phase 1 the player can reveal early against the simulated crowd.
+ * DEMO: real results are computed server-side after the hunt closes. In the
+ * prototype the player can reveal early against the simulated crowd, which
+ * also closes the bonus prompts for that day.
  */
-export function scoreHunt(huntId: string) {
-  patchHunt(huntId, (h) => (h.result ? h : { ...h, result: computeHuntResult(h) }));
+export function scoreHunt(huntId: string): RewardSummary {
+  return withRewards((s) => {
+    const h = s.hunts[huntId];
+    if (!h || h.result || !h.completedAt) return s;
+    const result = computeHuntResult(h);
+    let next: GameState = { ...s, hunts: { ...s.hunts, [huntId]: { ...h, result } } };
+    for (const p of result.prompts) {
+      if (p.score.tier) next = award(next, `rarity:${huntId}:${p.promptId}`, XP.rarity[p.score.tier], `${p.score.tier[0].toUpperCase()}${p.score.tier.slice(1)} answer`);
+    }
+    return next;
+  });
 }
 
 export function markRevealed(huntId: string) {
-  patchHunt(huntId, (h) => ({ ...h, revealed: true }));
+  setState((s) => (s.hunts[huntId] ? { ...s, hunts: { ...s.hunts, [huntId]: { ...s.hunts[huntId], revealed: true } } } : s));
 }
 
 export function toggleLike(id: string) {
@@ -93,14 +150,21 @@ export function shiftDemoDay(delta: number) {
   });
 }
 
-export async function deletePhotoFromJournal(huntId: string, promptId: string) {
-  const id = getState().hunts[huntId]?.answers[promptId]?.photoId;
-  if (!id) return;
-  await deletePhoto(id);
-  patchHunt(huntId, (h) => ({ ...h, answers: { ...h.answers, [promptId]: { ...h.answers[promptId], photoId: undefined } } }));
+/** Removes the photo file. The discovery (and anything it earned) stays in the journal as text. */
+export async function deleteDiscoveryPhoto(discoveryId: string) {
+  const d = getState().discoveries.find((x) => x.id === discoveryId);
+  if (!d?.photoId) return;
+  await deletePhoto(d.photoId);
+  setState((s) => ({
+    ...s,
+    discoveries: s.discoveries.map((x) => (x.id === discoveryId ? { ...x, photoId: undefined } : x)),
+    hunts: d.huntId && d.promptId && s.hunts[d.huntId]
+      ? { ...s.hunts, [d.huntId]: { ...s.hunts[d.huntId], answers: { ...s.hunts[d.huntId].answers, [d.promptId]: { ...s.hunts[d.huntId].answers[d.promptId], photoId: undefined } } } }
+      : s.hunts,
+  }));
 }
 
-/** Account & data deletion. In Phase 1 all data is on this device. */
+/** Account & data deletion. In the prototype all data is on this device. */
 export async function deleteEverything() {
   await clearPhotos().catch(() => undefined);
   clearAllLocalData();

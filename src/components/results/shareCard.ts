@@ -31,7 +31,7 @@ export async function renderShareCard(opts: { huntId: string; result: HuntResult
   c.width = W;
   c.height = H;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#141518";
+  ctx.fillStyle = "#121614";
   ctx.fillRect(0, 0, W, H);
 
   // Glow
@@ -53,7 +53,7 @@ export async function renderShareCard(opts: { huntId: string; result: HuntResult
     ctx.restore();
     logo.close();
   }
-  ctx.fillStyle = "#F4F5F0";
+  ctx.fillStyle = "#FAF9F0";
   ctx.font = '700 64px "Space Grotesk Variable", sans-serif';
   ctx.textBaseline = "middle";
   ctx.fillText(brand.name.toLowerCase(), ox + 120, oy + 54);
@@ -66,26 +66,27 @@ export async function renderShareCard(opts: { huntId: string; result: HuntResult
 
   // Score
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#C6FF3D";
+  ctx.fillStyle = "#C6FF37";
   ctx.font = '700 260px "Space Grotesk Variable", sans-serif';
-  const scoreText = String(result.total);
+  const scoreText = String(result.main);
   ctx.fillText(scoreText, 72, 480);
   const sw = ctx.measureText(scoreText).width;
   ctx.fillStyle = "#6F727B";
   ctx.font = '700 80px "Space Grotesk Variable", sans-serif';
-  ctx.fillText("/500", 72 + sw + 16, 480);
+  ctx.fillText("/100", 72 + sw + 16, 480);
 
-  ctx.fillStyle = "#F4F5F0";
+  ctx.fillStyle = "#FAF9F0";
   ctx.font = '600 44px "Inter Variable", sans-serif';
   const top = Math.max(1, Math.round(100 - result.percentile));
   ctx.fillText(`Top ${top}% · Rank #${result.rank.toLocaleString()}`, 80, 570);
 
   // Tiles
   const gap = 20;
-  const tileW = (W - 160 - gap * 4) / 5;
+  const n = result.prompts.length;
+  const tileW = (W - 160 - gap * (n - 1)) / n;
   const tileH = tileW * 1.3;
   const ty = 660;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < n; i++) {
     const p = result.prompts[i];
     const x = 80 + i * (tileW + gap);
     const tier = p?.score.tier;
@@ -120,7 +121,9 @@ export async function renderShareCard(opts: { huntId: string; result: HuntResult
   }
 
   // Footer
-  ctx.fillStyle = "#A2A5AE";
+  ctx.fillStyle = "#A9B0AA";
+  ctx.font = '500 30px "Inter Variable", sans-serif';
+  ctx.fillText(`Main prompt + ${n - 1} bonus · extended total ${result.total}`, 80, H - 150);
   ctx.font = '500 36px "Inter Variable", sans-serif';
   ctx.fillText(brand.tagline, 80, H - 90);
 

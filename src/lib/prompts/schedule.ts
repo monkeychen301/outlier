@@ -3,11 +3,11 @@ import type { Prompt } from "./types";
 import { seededRandom, shuffle } from "../random";
 import { DAY_MS, huntStart, LAUNCH_HUNT_ID } from "../time";
 
-export const PROMPTS_PER_HUNT = 5;
-/** Each hunt: 3 objective prompts and 2 creative prompts, interleaved. */
-const LAYOUT: Array<Prompt["kind"]> = ["objective", "objective", "creative", "objective", "creative"];
+/** One main competitive prompt plus optional bonus prompts each day. */
+export const BONUS_PROMPTS = 3;
+export const PROMPTS_PER_HUNT = 1 + BONUS_PROMPTS;
 
-const SCHEDULE_SALT = "outlier-schedule-v1";
+const SCHEDULE_SALT = "outlier-schedule-v2";
 
 function pickFromCycle(list: Prompt[], perDay: number, dayIndex: number, salt: string): Prompt[] {
   const picks: Prompt[] = [];
@@ -20,19 +20,27 @@ function pickFromCycle(list: Prompt[], perDay: number, dayIndex: number, salt: s
   return picks;
 }
 
+function dayIndexOf(huntId: string) {
+  const dayIndex = Math.round((huntStart(huntId) - huntStart(LAUNCH_HUNT_ID)) / DAY_MS);
+  return ((dayIndex % 100000) + 100000) % 100000;
+}
+
 /**
- * Automatic schedule: every prompt is used once before any prompt repeats
- * (per kind), and every player in the world gets the same five prompts.
- * In production an admin-curated `daily_hunts` row overrides this.
+ * Automatic schedule, identical for every player in the world:
+ *  - index 0: the main prompt, from the "everyday" pool (doable on a walk to class)
+ *  - index 1–3: bonus prompts (two objective, one creative), never the main one
+ * Each pool is used completely before any prompt repeats. In production an
+ * admin-curated `daily_hunts` row overrides this.
  */
 export function promptsForHunt(huntId: string): Prompt[] {
-  const dayIndex = Math.round((huntStart(huntId) - huntStart(LAUNCH_HUNT_ID)) / DAY_MS);
-  const safeIndex = ((dayIndex % 100000) + 100000) % 100000;
-  const objective = PROMPTS.filter((p) => p.kind === "objective");
-  const creative = PROMPTS.filter((p) => p.kind === "creative");
-  const o = pickFromCycle(objective, 3, safeIndex, "objective");
-  const c = pickFromCycle(creative, 2, safeIndex, "creative");
-  let oi = 0;
-  let ci = 0;
-  return LAYOUT.map((kind) => (kind === "objective" ? o[oi++] : c[ci++]));
+  const day = dayIndexOf(huntId);
+  const main = pickFromCycle(PROMPTS.filter((p) => p.everyday), 1, day, "main")[0];
+  const rest = PROMPTS.filter((p) => p.id !== main.id && !p.everyday);
+  const objective = pickFromCycle(rest.filter((p) => p.kind === "objective"), 2, day, "bonus-objective");
+  const creative = pickFromCycle(rest.filter((p) => p.kind === "creative"), 1, day, "bonus-creative");
+  return [main, objective[0], creative[0], objective[1]];
+}
+
+export function mainPromptId(promptIds: string[]): string {
+  return promptIds[0];
 }

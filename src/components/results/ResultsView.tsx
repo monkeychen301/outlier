@@ -5,7 +5,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { useGame } from "@/components/useGame";
 import { useBlobUrl, usePhotoUrl } from "@/components/hunt/usePhotoUrl";
 import { Burst } from "@/components/hunt/Burst";
-import { Avatar } from "@/components/ui/Avatar";
+import { Ollie, OllieAvatar } from "@/components/ollie/Ollie";
+import { demoLook } from "@/lib/demo/looks";
+import { buildBoard } from "@/lib/demo/leaderboard";
+import { reaction } from "@/lib/progression/ollieLines";
 import { Button } from "@/components/ui/Button";
 import { DemoTag } from "@/components/ui/DemoTag";
 import { TierBadge } from "@/components/ui/TierBadge";
@@ -112,7 +115,7 @@ function RevealCard({ hunt, p, index }: { hunt: HuntRecord; p: PromptResult; ind
       <div className="relative mt-3 flex-1 overflow-hidden rounded-[var(--radius-card)] bg-surface" style={{ boxShadow: `inset 0 0 0 3px ${color}` }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- local blob URL */}
         {url ? <img src={url} alt={p.category || "Your photo"} className="absolute inset-0 h-full w-full object-cover" /> : (
-          <div className="absolute inset-0 flex items-center justify-center font-display text-2xl text-faint">{answer?.status === "skipped" ? "Skipped" : "No photo"}</div>
+          <div className="absolute inset-0 flex items-center justify-center font-display text-2xl text-faint">{!answer ? "Not played" : answer.status === "skipped" ? "Skipped" : "No photo"}</div>
         )}
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-5 pt-20">
           {tier ? (
@@ -127,7 +130,7 @@ function RevealCard({ hunt, p, index }: { hunt: HuntRecord; p: PromptResult; ind
               </div>
             </>
           ) : (
-            <div className="font-display text-xl font-bold text-white/80">{answer?.status === "skipped" ? "Skipped" : "Not accepted"}</div>
+            <div className="font-display text-xl font-bold text-white/80">{!answer ? "Not played" : answer.status === "skipped" ? "Skipped" : "Not accepted"}</div>
           )}
         </div>
         <div className="absolute right-4 top-4 text-right">
@@ -141,21 +144,23 @@ function RevealCard({ hunt, p, index }: { hunt: HuntRecord; p: PromptResult; ind
 
 function TotalReveal({ hunt, onDone }: { hunt: HuntRecord; onDone: () => void }) {
   const r = hunt.result!;
-  const total = useCountUp(r.total, 1400, true);
+  const main = useCountUp(r.main, 1200, true);
+  const tier = r.prompts[0]?.score.tier ?? null;
   return (
     <motion.section initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-1 flex-col items-center justify-center text-center" aria-live="polite">
-      <div className="relative">
+      <Ollie className="w-56" say={null} mood={tier === "outlier" || tier === "exceptional" || tier === "rare" ? "wow" : "cheer"} expression="expr-excited" />
+      <div className="relative mt-4">
         <Burst count={22} radius={140} />
-        <div className="font-display text-[7rem] font-bold leading-none text-lime tabular">{total}</div>
+        <div className="font-display text-[6rem] font-bold leading-none text-lime tabular">{main}</div>
       </div>
-      <div className="mt-1 font-display text-2xl font-bold text-faint">out of 500</div>
-      <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.4 }} className="mt-6 text-lg">
-        Better than <span className="font-bold text-lime">{Math.round(r.percentile)}%</span> of players
+      <div className="font-display text-xl font-bold text-faint">Daily Hunt score, out of 100</div>
+      <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }} className="mt-4 text-lg font-semibold">
+        {reaction(tier, r.main > 0)}
       </motion.p>
-      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6 }} className="text-muted">
-        Rank #{r.rank.toLocaleString()} of {r.players.toLocaleString()}
+      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }} className="text-muted">
+        Better than {Math.round(r.percentile)}% of players · rank #{r.rank.toLocaleString()} · extended total {r.total}
       </motion.p>
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.8 }} className="mt-10 w-full">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6 }} className="mt-8 w-full">
         <Button className="w-full" onClick={onDone}>See full results</Button>
       </motion.div>
     </motion.section>
@@ -169,16 +174,17 @@ function Summary({ hunt }: { hunt: HuntRecord }) {
   const r = hunt.result!;
   const profile = state.profile!;
   const friends = useMemo(() => {
-    // Friends who haven't finished an open hunt don't get a score yet.
+    // Friends who haven't played an open hunt don't get a score yet.
     const isOpen = huntEnd(hunt.huntId) > now();
     const dayFraction = (now() - huntStart(hunt.huntId)) / DAY_MS;
     const rows = demoFriends()
-      .filter((f) => !isOpen || demoFriendProgress(f, hunt.huntId, dayFraction) === 5)
-      .map((f) => ({ id: f.id, name: f.username, hue: f.hue, score: demoScore(f, hunt.huntId), demo: true }))
-      .filter((f) => f.score !== null) as Array<{ id: string; name: string; hue: number; score: number; demo: boolean }>;
-    rows.push({ id: "me", name: profile.username, hue: profile.hue, score: r.total, demo: false });
+      .filter((f) => !isOpen || demoFriendProgress(f, hunt.huntId, dayFraction) > 0)
+      .map((f) => ({ id: f.id, name: f.username, score: demoScore(f, hunt.huntId), look: demoLook(f.id) }))
+      .filter((f) => f.score !== null) as Array<{ id: string; name: string; score: number; look: ReturnType<typeof demoLook> }>;
+    rows.push({ id: "me", name: profile.username, score: r.main, look: profile.ollie });
     return rows.sort((a, b) => b.score - a.score);
-  }, [hunt.huntId, profile, r.total]);
+  }, [hunt.huntId, profile, r.main]);
+  const uniRank = useMemo(() => (profile.university ? buildBoard(state, hunt.huntId, "university", "daily").find((x) => x.me) : null), [state, hunt.huntId, profile.university]);
 
   return (
     <main className="safe-top px-5">
@@ -191,9 +197,15 @@ function Summary({ hunt }: { hunt: HuntRecord }) {
       </header>
 
       <section className="mt-2 rounded-[var(--radius-card)] bg-surface p-6 text-center">
-        <div className="font-display text-7xl font-bold leading-none text-lime tabular">{r.total}<span className="text-2xl text-faint">/500</span></div>
+        <div className="text-xs font-semibold uppercase tracking-wider text-muted">Daily Hunt score</div>
+        <div className="mt-1 font-display text-7xl font-bold leading-none text-lime tabular">{r.main}<span className="text-2xl text-faint">/100</span></div>
         <p className="mt-3 text-muted">
-          Rank <span className="font-semibold text-fg">#{r.rank.toLocaleString()}</span> · top {Math.max(1, Math.round(100 - r.percentile))}% · {r.players.toLocaleString()} players <DemoTag className="ml-1" />
+          Global <span className="font-semibold text-fg">#{r.rank.toLocaleString()}</span> · top {Math.max(1, Math.round(100 - r.percentile))}% of {r.players.toLocaleString()} <DemoTag className="ml-1" />
+        </p>
+        <p className="mt-1 text-sm text-muted">
+          Friends <span className="font-semibold text-fg">#{friends.findIndex((f) => f.id === "me") + 1}</span> of {friends.length}
+          {uniRank && <> · {profile.university} <span className="font-semibold text-fg">#{uniRank.rank}</span></>}
+          {" "}· extended total {r.total}
         </p>
       </section>
 
@@ -203,7 +215,7 @@ function Summary({ hunt }: { hunt: HuntRecord }) {
           {r.prompts.map((p) => <AnswerRow key={p.promptId} hunt={hunt} p={p} />)}
         </ul>
         <p className="mt-2 px-1 text-xs text-faint">
-          Score = how rare your answer category was among valid answers. <Link href="/how-scoring-works" className="underline">How scoring works</Link>
+          The first card is today&apos;s main prompt, which sets your rank. Bonus answers add XP and to your extended total. Score = how rare your answer was. <Link href="/how-scoring-works" className="underline">How scoring works</Link>
         </p>
       </section>
 
@@ -218,7 +230,7 @@ function Summary({ hunt }: { hunt: HuntRecord }) {
           {friends.map((f, k) => (
             <li key={f.id} className={`flex items-center gap-3 px-4 py-3 ${f.id === "me" ? "bg-lime/5" : ""}`}>
               <span className="w-5 text-sm font-semibold tabular text-faint">{k + 1}</span>
-              <Avatar name={f.name} hue={f.hue} size={34} ring={f.id === "me"} />
+              <OllieAvatar look={f.look} size={36} ring={f.id === "me"} />
               <span className="flex-1 truncate font-medium">{f.id === "me" ? `${f.name} (you)` : f.name}</span>
               <span className="font-display text-lg font-bold tabular">{f.score}</span>
             </li>
@@ -261,7 +273,7 @@ function AnswerRow({ hunt, p }: { hunt: HuntRecord; p: PromptResult }) {
       </div>
       <div className="min-w-0 flex-1">
         <div className="truncate text-xs text-muted">{PROMPTS_BY_ID[p.promptId]?.text}</div>
-        <div className="truncate font-display font-bold">{p.category || (answer?.status === "skipped" ? "Skipped" : "Not accepted")}</div>
+        <div className="truncate font-display font-bold">{p.category || (!answer ? "Not played" : answer.status === "skipped" ? "Skipped" : "Not accepted")}</div>
         <div className="mt-0.5 flex items-center gap-2">
           {p.score.tier && <TierBadge tier={p.score.tier} />}
           {p.totalValid > 0 && <span className="text-xs text-faint">{pct(p)}</span>}
@@ -298,7 +310,7 @@ function ShareSection({ hunt, includePhotos }: { hunt: HuntRecord; includePhotos
     const file = new File([card], `outlier-hunt-${huntNumber(hunt.huntId)}.png`, { type: "image/png" });
     try {
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text: `I scored ${hunt.result!.total}/500 on today's Outlier hunt.` });
+        await navigator.share({ files: [file], text: `I scored ${hunt.result!.main}/100 on today's Outlier hunt.` });
       } else {
         const a = document.createElement("a");
         a.href = url!;

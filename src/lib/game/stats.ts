@@ -1,5 +1,8 @@
 import type { GameState, HuntRecord } from "../store/types";
-import { addDays } from "../time";
+import { addDays, DAY_MS, huntIdFor } from "../time";
+import { collectionProgress } from "../progression/collections";
+import { allQuestProgress } from "../progression/quests";
+import { totalXp } from "../progression/rewards";
 
 export function completedHunts(state: GameState): HuntRecord[] {
   return Object.values(state.hunts)
@@ -7,7 +10,7 @@ export function completedHunts(state: GameState): HuntRecord[] {
     .sort((a, b) => b.huntId.localeCompare(a.huntId));
 }
 
-/** Consecutive hunts completed, counting back from today (or yesterday if today isn't done yet). */
+/** Consecutive hunts played, counting back from today (or yesterday if today isn't done yet). */
 export function streak(state: GameState, todayId: string): number {
   const done = new Set(completedHunts(state).map((h) => h.huntId));
   let day = done.has(todayId) ? todayId : addDays(todayId, -1);
@@ -34,17 +37,37 @@ export function bestStreak(state: GameState): number {
 
 export function personalStats(state: GameState) {
   const scored = completedHunts(state).filter((h) => h.result);
-  const totals = scored.map((h) => h.result!.total);
+  const mains = scored.map((h) => h.result!.main);
   const answers = scored.flatMap((h) => h.result!.prompts);
   return {
     huntsPlayed: completedHunts(state).length,
-    bestScore: totals.length ? Math.max(...totals) : null,
-    averageScore: totals.length ? Math.round(totals.reduce((a, b) => a + b, 0) / totals.length) : null,
+    bestScore: mains.length ? Math.max(...mains) : null,
+    averageScore: mains.length ? Math.round(mains.reduce((a, b) => a + b, 0) / mains.length) : null,
     bestRank: scored.length ? Math.min(...scored.map((h) => h.result!.rank)) : null,
     validAnswers: answers.filter((a) => a.score.score > 0).length,
+    rare: answers.filter((a) => a.score.tier === "rare").length,
     outliers: answers.filter((a) => a.score.tier === "outlier").length,
     exceptional: answers.filter((a) => a.score.tier === "exceptional").length,
-    perfectHunts: scored.filter((h) => h.result!.prompts.every((p) => p.score.score > 0)).length,
+  };
+}
+
+/** Strava-style explorer statistics. Celebrates finds; no step counts or distance. */
+export function explorerStats(state: GameState, nowTs: number) {
+  const d = state.discoveries;
+  const today = huntIdFor(nowTs);
+  const days = new Set(d.map((x) => huntIdFor(x.at)));
+  const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  const perDay = last7.map((day) => ({ day, count: d.filter((x) => huntIdFor(x.at) === day).length }));
+  return {
+    totalDiscoveries: d.length,
+    uniqueObjects: new Set(d.map((x) => x.categoryKey)).size,
+    questsCompleted: allQuestProgress(state.quests, d).filter((q) => q.status === "claimed").length,
+    collectionsCompleted: collectionProgress(d).filter((c) => c.complete).length,
+    totalXp: totalXp(state),
+    weekDiscoveries: d.filter((x) => nowTs - x.at < 7 * DAY_MS).length,
+    monthDiscoveries: d.filter((x) => nowTs - x.at < 30 * DAY_MS).length,
+    daysExplored: days.size,
+    perDay,
   };
 }
 
@@ -58,12 +81,12 @@ export interface Badge {
 export function badges(state: GameState, todayId: string): Badge[] {
   const s = personalStats(state);
   return [
-    { id: "first-hunt", name: "First Light", description: "Finish your first hunt.", earned: s.huntsPlayed >= 1 },
-    { id: "full-five", name: "Full Five", description: "Get all five answers accepted in one hunt.", earned: s.perfectHunts >= 1 },
+    { id: "first-hunt", name: "First Light", description: "Play your first Daily Hunt.", earned: s.huntsPlayed >= 1 },
+    { id: "first-quest", name: "Side Tracked", description: "Finish a SideQuest.", earned: Object.values(state.quests).some((q) => q.claimedAt) },
     { id: "outlier", name: "True Outlier", description: "Find an answer rated Outlier.", earned: s.outliers >= 1 },
     { id: "exceptional", name: "Sharp Eye", description: "Find an Exceptional answer.", earned: s.exceptional >= 1 },
     { id: "streak-3", name: "Three-Peat", description: "Play three days in a row.", earned: bestStreak(state) >= 3 || streak(state, todayId) >= 3 },
-    { id: "score-400", name: "Four Hundred Club", description: "Score 400 or more in a hunt.", earned: (s.bestScore ?? 0) >= 400 },
+    { id: "fifty", name: "Field Notes", description: "Make 50 discoveries.", earned: state.discoveries.length >= 50 },
     { id: "top-10", name: "Top Ten", description: "Finish in the global top 10.", earned: (s.bestRank ?? Infinity) <= 10 },
   ];
 }

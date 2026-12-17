@@ -123,5 +123,5 @@ export const TIER_META: Record<RarityTier, { label: string; color: string; blurb
   unusual: { label: "Unusual", color: "#5EC8FF", blurb: "Off the beaten path." },
   rare: { label: "Rare", color: "#B49BFF", blurb: "Few players spotted this." },
   exceptional: { label: "Exceptional", color: "#FFB547", blurb: "Almost nobody found this." },
-  outlier: { label: "Outlier", color: "#C6FF3D", blurb: "Found by a tiny fraction of players." },
+  outlier: { label: "Outlier", color: "#C6FF37", blurb: "Found by a tiny fraction of players." },
 };

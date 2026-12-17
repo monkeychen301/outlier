@@ -15,9 +15,9 @@ export function LogoMark({ size = 32, className = "", variant = brand.logo }: { 
   if (variant === "lens") {
     return (
       <svg width={size} height={size} viewBox="0 0 48 48" className={className} aria-hidden="true">
-        <circle cx={22} cy={26} r={11.5} fill="none" stroke="var(--color-fg, #F4F5F0)" strokeWidth={4.2} />
+        <circle cx={22} cy={26} r={11.5} fill="none" stroke="var(--color-fg, #FAF9F0)" strokeWidth={4.2} />
         <circle cx={22} cy={26} r={3.2} fill="#4A4D57" />
-        <circle cx={36.5} cy={11.5} r={4.4} fill="var(--color-lime, #C6FF3D)" />
+        <circle cx={36.5} cy={11.5} r={4.4} fill="var(--color-lime, #C6FF37)" />
       </svg>
     );
   }
@@ -28,7 +28,7 @@ export function LogoMark({ size = 32, className = "", variant = brand.logo }: { 
           x === 29 && y === 10 ? null : <circle key={`${x}-${y}`} cx={x} cy={y + 9} r={3.6} fill="#4A4D57" />,
         ),
       )}
-      <circle cx={38.5} cy={9.5} r={5.6} fill="var(--color-lime, #C6FF3D)" />
+      <circle cx={38.5} cy={9.5} r={5.6} fill="var(--color-lime, #C6FF37)" />
     </svg>
   );
 }

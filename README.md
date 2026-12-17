@@ -2,11 +2,23 @@
 
 **Find what nobody else finds.**
 
-Outlier is a daily real-world photo game. Everyone gets the same five prompts. You go out and photograph something that answers each one, and the fewer players who find the same thing, the more points you get.
+Outlier is a daily real-world photo exploration game with a chameleon guide, **Ollie the Outlier**. Everyone gets the same main Daily Hunt prompt (plus optional bonus prompts). You go out and photograph something that answers it, and the fewer players who find the same thing, the more points you get. Between hunts you take on SideQuests, fill your Discovery Journal, level up and dress up Ollie.
 
 > "Outlier" is a working name pending trademark clearance. The name, tagline and logo are configurable in `src/config/brand.ts`.
 
-## Status: Phase 1, playable prototype
+## Status: Phase 1.5, Ollie, progression and SideQuests
+
+New in this phase (all on-device, details in [docs/PROGRESSION.md](docs/PROGRESSION.md)):
+
+- **Daily Hunt v2:** one main competitive prompt sets your rank; three optional bonus prompts give XP and a tiebreak.
+- **Ollie the Outlier:** layered SVG mascot with 55 earnable cosmetics (skins, patterns, hats, glasses, backpacks, accessories, outfits, expressions, scenes). No hunger, decay or guilt.
+- **XP and levels:** idempotent XP ledger, anti-farming caps, level unlocks.
+- **SideQuests:** 11 multi-photo quests with rewards.
+- **Discovery Journal:** 11 collections with silhouettes for undiscovered slots and completion rewards.
+- **Explorer profile:** Strava-style stats with a 7-day strip (no steps, calories or distance).
+- **Fairer school board:** average main score per player, minimum 5 players, so big universities aren't favored.
+
+## Phase 1 baseline
 
 | Real and working | Simulated (labeled **Demo** in the app) |
 |---|---|
@@ -45,6 +57,7 @@ There are no environment variables to set for Phase 1. See `.env.example` for Ph
 - [How scoring works](docs/SCORING.md)
 - [Architecture & Phase 2 backend plan](docs/ARCHITECTURE.md)
 - [Fair play and safety](docs/ANTI_CHEAT.md)
+- [Progression, Ollie and SideQuests](docs/PROGRESSION.md)
 - [Third-party licenses](THIRD_PARTY_LICENSES.md)
 
 ## Estimated operating costs (rough, check current pricing)

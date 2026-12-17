@@ -87,9 +87,14 @@ export function matchCategory(subject: string, categories: string[]): string | n
   return best?.cat ?? null;
 }
 
-/** Fallback category for an unknown subject: drop modifiers, keep the noun phrase. */
+/** Words that start a description of *where* or *how*, not *what*. */
+const CLAUSE_BREAKS = new Set(["on", "in", "at", "with", "near", "by", "under", "from", "through", "behind", "inside", "against", "that", "which", "growing", "sitting", "hanging", "lying", "looking", "stuck", "next", "between", "for"]);
+
+/** Fallback category for an unknown subject: keep the head noun phrase, drop modifiers. */
 export function fallbackCategory(subject: string): string {
-  const toks = tokenize(subject);
+  const all = tokenize(subject);
+  const cut = all.findIndex((t, i) => i > 0 && CLAUSE_BREAKS.has(t));
+  const toks = cut > 0 ? all.slice(0, cut) : all;
   const core = toks.filter((t) => !MODIFIERS.has(t));
   const words = (core.length ? core : toks).slice(-3);
   return titleCase(words.join(" "));

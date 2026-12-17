@@ -18,3 +18,5 @@ The chameleon mascot artwork (`brand/mascot-source.png`, used for the logo and a
 The earlier logo concepts in `brand/concepts/`, the navigation icons, illustrations, prompt library, copy and colour system were created for this project. No artwork, prompts, data or interface designs were taken from other apps.
 
 Country flags are rendered from the system's Unicode emoji font.
+
+The in-app Ollie character (`src/components/ollie/OllieSvg.tsx`) is an original layered SVG drawn in code for this project, styled after the owner's mascot. All cosmetics (hats, glasses, backpacks, scenes and so on) are original vector shapes in the same file. No third-party artwork is used.

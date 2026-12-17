@@ -3,22 +3,25 @@
 @import "@fontsource-variable/inter";
 
 @theme {
-  --color-ink: #0e0f11;
-  --color-bg: #141518;
-  --color-surface: #1c1d21;
-  --color-surface-2: #25262c;
-  --color-line: #30323a;
-  --color-fg: #f4f5f0;
-  --color-muted: #a2a5ae;
-  --color-faint: #6f727b;
-  --color-lime: #c6ff3d;
+  --color-ink: #0c100e;
+  --color-bg: #121614;
+  --color-surface: #1a201d;
+  --color-surface-2: #232b27;
+  --color-line: #303a35;
+  --color-fg: #faf9f0;
+  --color-muted: #a9b0aa;
+  --color-faint: #737c76;
+  --color-lime: #c6ff37;
   --color-lime-dim: #9fd12a;
+  --color-forest: #124b35;
+  --color-forest-deep: #0c3526;
+  --color-orange: #ff881c;
   --color-danger: #ff6b5e;
   --color-tier-common: #9aa0aa;
   --color-tier-unusual: #5ec8ff;
   --color-tier-rare: #b49bff;
   --color-tier-exceptional: #ffb547;
-  --color-tier-outlier: #c6ff3d;
+  --color-tier-outlier: #c6ff37;
 
   --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;

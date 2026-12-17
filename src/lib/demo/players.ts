@@ -2,7 +2,6 @@
  * DEMO ONLY: a deterministic population of fictional players. Every row built
  * from this file is labeled "Demo" in the UI and is never presented as real.
  */
-import { promptsForHunt } from "../prompts/schedule";
 import { hashString, normal, seededRandom } from "../random";
 import { addDays, huntNumber, LAUNCH_HUNT_ID } from "../time";
 
@@ -78,18 +77,21 @@ export function demoPlayers(): DemoPlayer[] {
   return players;
 }
 
-/** A fictional player's score for a hunt, or null if they sat it out. */
+/** A fictional player's main-prompt score (0–100) for a hunt, or null if they sat it out. */
 export function demoScore(player: DemoPlayer, huntId: string): number | null {
   const rand = seededRandom(`${player.id}:${huntId}`);
   if (rand() > player.activity) return null;
-  const prompts = promptsForHunt(huntId);
-  let total = 0;
-  for (let i = 0; i < prompts.length; i++) {
-    if (rand() < 0.07) continue; // skipped or invalid
-    const base = 18 + player.skill * 55 + normal(rand, 0, 20);
-    total += Math.round(Math.min(100, Math.max(10, base)));
-  }
-  return total;
+  if (rand() < 0.07) return 0; // invalid answer
+  const base = 12 + player.skill * 56 + normal(rand, 0, 16);
+  return Math.round(Math.min(100, Math.max(10, base)));
+}
+
+/** A fictional player's bonus-prompt total for a hunt (used to break ties). */
+export function demoBonus(player: DemoPlayer, huntId: string): number {
+  const rand = seededRandom(`${player.id}:${huntId}:bonus`);
+  let t = 0;
+  for (let i = 0; i < 3; i++) if (rand() < 0.6) t += Math.round(Math.min(100, Math.max(10, 12 + player.skill * 50 + normal(rand, 0, 18))));
+  return t;
 }
 
 export function demoFriends(): DemoPlayer[] {
@@ -97,13 +99,12 @@ export function demoFriends(): DemoPlayer[] {
   return [11, 97, 230, 512, 777, 1404].map((i) => all[i]);
 }
 
-/** DEMO: a friend's progress on today's hunt, revealed only as a count. */
+/** DEMO: whether a friend has answered today's main prompt (1) or not (0). Answers stay hidden. */
 export function demoFriendProgress(player: DemoPlayer, huntId: string, dayFraction: number): number {
   const h = hashString(`${player.id}:${huntId}:progress`) / 4294967296;
   if (demoScore(player, huntId) === null) return 0;
   const startAt = h * 0.35;
-  if (dayFraction < startAt) return 0;
-  return Math.min(5, 1 + Math.floor(((dayFraction - startAt) / 0.15) * 5));
+  return dayFraction >= startAt ? 1 : 0;
 }
 
 export function huntsSinceLaunch(upTo: string): string[] {

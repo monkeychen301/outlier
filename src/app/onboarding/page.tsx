@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { LogoMark } from "@/components/brand/Logo";
+import { Ollie } from "@/components/ollie/Ollie";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { useGame } from "@/components/useGame";
 import { Button } from "@/components/ui/Button";
@@ -40,6 +40,7 @@ export default function OnboardingPage() {
           {step === 1 && <ScoringDemo onNext={() => setStep(2)} />}
           {step === 2 && !state.profile && (
             <div className="flex flex-1 flex-col pt-10">
+              <Ollie say="What should I call you?" mood="idle" className="mb-6" />
               <h1 className="font-display text-3xl font-bold tracking-tight">Pick your name</h1>
               <p className="mb-6 mt-2 text-muted">That&apos;s all you need to start. Saved on this device for now.</p>
               <ProfileForm submitLabel="Let's go" onSubmit={(v) => createProfile(v)} />
@@ -56,11 +57,11 @@ function Welcome({ onNext }: { onNext: () => void }) {
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex flex-1 flex-col justify-center">
-        <motion.div initial={{ scale: 0.7, rotate: -20, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 14 }}>
-          <LogoMark size={96} />
+        <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 14 }}>
+          <Ollie say={`Hi! I'm ${brand.mascot.name}. Let's go find weird stuff.`} mood="cheer" />
         </motion.div>
         <h1 className="mt-8 font-display text-5xl font-bold leading-[0.95] tracking-tight">{brand.tagline}</h1>
-        <p className="mt-5 text-lg text-muted">Five prompts a day. Go take real photos that answer them. The fewer people who find the same thing, the more points you score.</p>
+        <p className="mt-5 text-lg text-muted">One photo prompt a day, the same for everyone. Find an answer nobody else finds and you score big. Every photo also fills your journal, powers SideQuests and earns gear for me.</p>
       </div>
       <Button className="w-full min-h-14 text-lg" onClick={onNext}>How scoring works</Button>
     </div>
@@ -111,6 +112,7 @@ function Ready() {
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex flex-1 flex-col justify-center">
+        <Ollie say="Partners in exploring!" mood="wow" expression="expr-excited" className="mb-6" />
         <h1 className="font-display text-4xl font-bold tracking-tight">You&apos;re in.</h1>
         <p className="mt-3 text-lg text-muted">Warm up with a practice prompt (it doesn&apos;t count), or jump straight into today&apos;s hunt.</p>
       </div>

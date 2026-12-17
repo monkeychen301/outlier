@@ -15,6 +15,10 @@ export interface Prompt {
   kind: PromptKind;
   theme: "color" | "letter" | "shape" | "nature" | "home" | "time" | "feeling" | "texture" | "city" | "imagination";
   rule?: PromptRule;
+  /** Discovery tags every valid answer to this prompt earns (journal and SideQuests). */
+  tags?: string[];
+  /** Good as the single main prompt: doable in a few minutes anywhere. */
+  everyday?: boolean;
   /**
    * DEMO ONLY: plausible answer categories with relative popularity, used to
    * simulate a crowd until real submissions exist. Ignored in production.

@@ -2,7 +2,8 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useGame, useNow } from "@/components/useGame";
-import { Avatar } from "@/components/ui/Avatar";
+import { OllieAvatar } from "@/components/ollie/Ollie";
+import { demoLook } from "@/lib/demo/looks";
 import { Button } from "@/components/ui/Button";
 import { DemoTag } from "@/components/ui/DemoTag";
 import { reportItem, toggleLike } from "@/lib/game/actions";
@@ -120,7 +121,7 @@ function Card({ item, tall, liked, onReport }: { item: DiscoverItem; tall: boole
         <div className="text-[11px] text-faint line-clamp-1">{promptLabel(item.promptId)}</div>
         <div className="mt-1 font-display font-bold leading-tight">{item.title}</div>
         <div className="mt-2 flex items-center gap-1.5 text-xs text-muted">
-          <Avatar name={item.byline} hue={item.bylineHue} size={18} />
+          <OllieAvatar look={demoLook(item.byline)} size={20} />
           <span className="truncate">{item.byline}</span>
           <span className="ml-auto shrink-0 text-faint">{formatHuntDate(item.huntId)}</span>
         </div>

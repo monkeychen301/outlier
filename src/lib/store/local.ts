@@ -3,6 +3,7 @@
  * state, IndexedDB for photos). Phase 2 swaps this for Supabase.
  */
 import { EMPTY_STATE, type GameState } from "./types";
+import { migrate } from "./migrate";
 import { setDemoDayOffset } from "../time";
 
 const KEY = "outlier:state:v1";
@@ -17,7 +18,7 @@ export function loadState(): GameState {
   loaded = true;
   try {
     const raw = window.localStorage.getItem(KEY);
-    if (raw) state = { ...EMPTY_STATE, ...(JSON.parse(raw) as GameState) };
+    if (raw) state = migrate(JSON.parse(raw));
   } catch {
     state = EMPTY_STATE;
   }

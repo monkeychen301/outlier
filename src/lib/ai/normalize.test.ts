@@ -19,6 +19,8 @@ describe("answer grouping", () => {
   it("builds stable keys and fallbacks", () => {
     expect(categoryKey("Maple Leaves")).toBe("maple-leaf");
     expect(fallbackCategory("a tiny red tricycle")).toBe("Tricycle");
+    expect(fallbackCategory("cardinal on a fence")).toBe("Cardinal");
+    expect(fallbackCategory("moss growing in a sidewalk crack")).toBe("Moss");
   });
 });
 

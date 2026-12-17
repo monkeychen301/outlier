@@ -7,7 +7,7 @@ import { useGame } from "./useGame";
 import { LogoMark } from "./brand/Logo";
 
 const noopSubscribe = () => () => {};
-const NAV_ROUTES = ["/", "/discover", "/leaderboard", "/profile", "/results"];
+const NAV_ROUTES = ["/", "/quests", "/discover", "/leaderboard", "/ollie", "/profile", "/journal", "/results"];
 
 export function AppShell({ children }: { children: ReactNode }) {
   // False during server render and hydration, true afterwards.
