@@ -1,0 +1,29 @@
+import { brand } from "@/config/brand";
+
+const GRID = [9, 19, 29];
+const ROWS = [10, 20, 30];
+
+/** Outlier mark: eight dots in formation, one lime dot breaking away. */
+export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" className={className} aria-hidden="true">
+      {GRID.flatMap((x) =>
+        ROWS.map((y) =>
+          x === 29 && y === 10 ? null : <circle key={`${x}-${y}`} cx={x} cy={y + 9} r={3.6} fill="#4A4D57" />,
+        ),
+      )}
+      <circle cx={38.5} cy={9.5} r={5.6} fill="var(--color-lime, #C6FF3D)" />
+    </svg>
+  );
+}
+
+export function Logo({ size = 28, className = "" }: { size?: number; className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-2 ${className}`} aria-label={brand.name}>
+      <LogoMark size={size} />
+      <span className="font-display font-bold lowercase tracking-[-0.04em]" style={{ fontSize: size * 0.82 }}>
+        {brand.name}
+      </span>
+    </span>
+  );
+}
