@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useGame } from "@/components/useGame";
-import { usePhotoUrl } from "@/components/hunt/usePhotoUrl";
+import { useBlobUrl, usePhotoUrl } from "@/components/hunt/usePhotoUrl";
 import { Burst } from "@/components/hunt/Burst";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
@@ -15,12 +15,12 @@ import { useCountUp } from "./useCountUp";
 import { renderShareCard } from "./shareCard";
 import { markRevealed, scoreHunt, updateProfile } from "@/lib/game/actions";
 import { rarestFinds } from "@/lib/demo/crowd";
-import { demoFriends, demoScore } from "@/lib/demo/players";
+import { demoFriendProgress, demoFriends, demoScore } from "@/lib/demo/players";
 import { PROMPTS_BY_ID } from "@/lib/prompts/data";
 import { TIER_META } from "@/lib/scoring/rarity";
 import { getPhoto } from "@/lib/store/photos";
 import type { HuntRecord, PromptResult } from "@/lib/store/types";
-import { formatHuntDate, huntNumber } from "@/lib/time";
+import { DAY_MS, formatHuntDate, huntEnd, huntNumber, huntStart, now } from "@/lib/time";
 
 function pct(p: PromptResult) {
   if (!p.totalValid) return "";
@@ -169,7 +169,11 @@ function Summary({ hunt }: { hunt: HuntRecord }) {
   const r = hunt.result!;
   const profile = state.profile!;
   const friends = useMemo(() => {
+    // Friends who haven't finished an open hunt don't get a score yet.
+    const isOpen = huntEnd(hunt.huntId) > now();
+    const dayFraction = (now() - huntStart(hunt.huntId)) / DAY_MS;
     const rows = demoFriends()
+      .filter((f) => !isOpen || demoFriendProgress(f, hunt.huntId, dayFraction) === 5)
       .map((f) => ({ id: f.id, name: f.username, hue: f.hue, score: demoScore(f, hunt.huntId), demo: true }))
       .filter((f) => f.score !== null) as Array<{ id: string; name: string; hue: number; score: number; demo: boolean }>;
     rows.push({ id: "me", name: profile.username, hue: profile.hue, score: r.total, demo: false });
@@ -273,7 +277,6 @@ function AnswerRow({ hunt, p }: { hunt: HuntRecord; p: PromptResult }) {
 function ShareSection({ hunt, includePhotos }: { hunt: HuntRecord; includePhotos: boolean }) {
   const [card, setCard] = useState<Blob | null>(null);
   const [busy, setBusy] = useState(false);
-  const [url, setUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -287,12 +290,7 @@ function ShareSection({ hunt, includePhotos }: { hunt: HuntRecord; includePhotos
     };
   }, [hunt, includePhotos]);
 
-  useEffect(() => {
-    if (!card) return;
-    const u = URL.createObjectURL(card);
-    setUrl(u);
-    return () => URL.revokeObjectURL(u);
-  }, [card]);
+  const url = useBlobUrl(card);
 
   async function share() {
     if (!card) return;

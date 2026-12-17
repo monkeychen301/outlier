@@ -13,7 +13,7 @@ import { ProgressSegments } from "@/components/ui/ProgressSegments";
 import { TierBadge } from "@/components/ui/TierBadge";
 import { getVisionProvider, type AnalysisResult } from "@/lib/ai";
 import { countForAnswer } from "@/lib/demo/crowd";
-import { completeHunt, ensureHunt, goToPrompt, recordAnswer } from "@/lib/game/actions";
+import { completeHunt, ensureHunt, recordAnswer } from "@/lib/game/actions";
 import { dHash, DUPLICATE_THRESHOLD, hammingHex } from "@/lib/image";
 import { PRACTICE_PROMPT, PROMPTS_BY_ID } from "@/lib/prompts/data";
 import type { Prompt } from "@/lib/prompts/types";

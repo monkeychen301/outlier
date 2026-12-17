@@ -45,16 +45,18 @@ export async function renderShareCard(opts: { huntId: string; result: HuntResult
   const s = 2.2;
   const ox = 80;
   const oy = 70;
+  ctx.strokeStyle = "#F4F5F0";
+  ctx.lineWidth = 4.2 * s;
+  ctx.beginPath();
+  ctx.arc(ox + 22 * s, oy + 26 * s, 11.5 * s, 0, Math.PI * 2);
+  ctx.stroke();
   ctx.fillStyle = "#4A4D57";
-  for (const x of [9, 19, 29]) for (const y of [10, 20, 30]) {
-    if (x === 29 && y === 10) continue;
-    ctx.beginPath();
-    ctx.arc(ox + x * s, oy + (y + 9) * s, 3.6 * s, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  ctx.beginPath();
+  ctx.arc(ox + 22 * s, oy + 26 * s, 3.2 * s, 0, Math.PI * 2);
+  ctx.fill();
   ctx.fillStyle = "#C6FF3D";
   ctx.beginPath();
-  ctx.arc(ox + 38.5 * s, oy + 9.5 * s, 5.6 * s, 0, Math.PI * 2);
+  ctx.arc(ox + 36.5 * s, oy + 11.5 * s, 4.4 * s, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#F4F5F0";
   ctx.font = '700 64px "Space Grotesk Variable", sans-serif';

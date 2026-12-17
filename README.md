@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Outlier
 
-## Getting Started
+**Find what nobody else finds.**
 
-First, run the development server:
+Outlier is a daily real-world photo game. Everyone gets the same five prompts. You go out and photograph something that answers each one, and the fewer players who find the same thing, the more points you get.
+
+> "Outlier" is a working name pending trademark clearance. The name, tagline and logo are configurable in `src/config/brand.ts`.
+
+## Status: Phase 1, playable prototype
+
+| Real and working | Simulated (labeled **Demo** in the app) |
+|---|---|
+| Five daily prompts from an original library of 86, same for everyone, reset 00:00 UTC | Photo checks: the demo "AI" reads your description of the photo, not the photo |
+| In-app camera with preview, retake, and a fallback to the phone's camera app | Other players, friends and their scores |
+| Photo compression + metadata/GPS stripping, perceptual duplicate detection | The crowd your answers are scored against |
+| Answer grouping (synonyms, plurals, modifiers) and letter rules | Global rank, percentile and leaderboards (except your own row) |
+| The full rarity scoring algorithm (tested) | Discover gallery entries (illustrated placeholders) |
+| Results reveal, total, share card (PNG) with photo privacy toggle | Revealing before the hunt closes (a prototype shortcut) |
+| Streaks, stats, badges, photo journal, settings, data deletion | Notifications (settings are saved but nothing is sent) |
+| Installable PWA with offline shell | Accounts (your profile lives on this device) |
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+To try it on your phone, deploy to Vercel (below) or run `npm run dev -- -H 0.0.0.0` and open your computer's LAN address. Camera access requires HTTPS (or localhost), so the Vercel URL is the easiest option on a phone.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Other scripts: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run icons` (regenerate PWA icons), `npm run logo-concepts`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**Testing tips:** Profile → *Prototype tools → Next day* jumps to tomorrow's hunt so you can test streaks and weekly boards. *Delete account and all data* resets everything.
 
-## Learn More
+## Deploy (free)
 
-To learn more about Next.js, take a look at the following resources:
+1. Push this repo to GitHub (private repo `outlier` on your account).
+2. At vercel.com, sign in with GitHub → **Add New → Project** → import `outlier` → Deploy. The defaults are correct, and the Hobby plan is free.
+3. Every push to `main` then deploys automatically. Pull requests get preview URLs.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+There are no environment variables to set for Phase 1. See `.env.example` for Phase 2.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Docs
 
-## Deploy on Vercel
+- [How scoring works](docs/SCORING.md)
+- [Architecture & Phase 2 backend plan](docs/ARCHITECTURE.md)
+- [Fair play and safety](docs/ANTI_CHEAT.md)
+- [Third-party licenses](THIRD_PARTY_LICENSES.md)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Estimated operating costs (rough, check current pricing)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Assumptions: each active player makes ~6 photo checks a day, each photo is ~150 KB after compression, a small vision model costs roughly $0.001–0.003 per check, and photos are kept for 90 days.
+
+| Daily players | AI checks/month | Photo storage | Likely monthly cost |
+|---|---|---|---|
+| 100 | ~18k | ~8 GB | $0–55 (free tiers, plus AI) |
+| 1,000 | ~180k | ~80 GB | ~$200–600 (AI dominates; Supabase Pro likely needed) |
+| 10,000 | ~1.8M | ~800 GB | ~$2k–6k (worth negotiating or self-hosting a model) |
+
+Levers: smaller images, caching identical hashes, cheaper models for objective prompts, shorter photo retention, and a hard daily cap on AI checks (`AI_DAILY_CHECK_LIMIT`). Nothing paid is set up; every upgrade needs your approval.
+
+## Roadmap
+
+1. **Phase 1: playable prototype** ✅
+2. **Phase 2: functional MVP.** Supabase auth/DB/storage, real AI verification, server-side scoring after close, real global leaderboard, scheduled hunts, basic moderation.
+3. **Phase 3: social.** Friends, university and country boards, Discover, voting, achievements, sharing.
+4. **Phase 4: public beta.** Testing, accessibility and security reviews, legal drafts, balancing.
+5. **Phase 5: improve from real players.**

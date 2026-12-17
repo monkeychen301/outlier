@@ -8,7 +8,7 @@ const wrap = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" width="512" hei
 
 const concepts = {
   // A: Breakaway. Eight dots in formation, one lime dot has left the grid.
-  "a-breakaway": iconSvg({ size: 512 }),
+  "a-breakaway": iconSvg({ size: 512, concept: "breakaway" }),
   // B: Lens. A camera-lens ring with the lime dot escaping its orbit.
   "b-lens": wrap(`<circle cx="236" cy="276" r="122" fill="none" stroke="#F4F5F0" stroke-width="44"/><circle cx="236" cy="276" r="34" fill="${GREY}"/><circle cx="392" cy="126" r="46" fill="${LIME}"/>`),
   // C: Viewfinder. Camera framing corners around an empty center; the find sits off-frame.

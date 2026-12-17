@@ -4,10 +4,9 @@ import { useReducedMotion } from "motion/react";
 
 export function useCountUp(target: number, durationMs = 900, start = true): number {
   const reduce = useReducedMotion();
-  const [v, setV] = useState(reduce ? target : 0);
+  const [v, setV] = useState(0);
   useEffect(() => {
-    if (!start) return;
-    if (reduce) return setV(target);
+    if (!start || reduce) return;
     let raf = 0;
     const t0 = performance.now();
     const tick = (t: number) => {
@@ -18,5 +17,5 @@ export function useCountUp(target: number, durationMs = 900, start = true): numb
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [target, durationMs, start, reduce]);
-  return v;
+  return reduce ? (start ? target : 0) : v;
 }

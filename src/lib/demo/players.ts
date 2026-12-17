@@ -101,7 +101,7 @@ export function demoFriends(): DemoPlayer[] {
 export function demoFriendProgress(player: DemoPlayer, huntId: string, dayFraction: number): number {
   const h = hashString(`${player.id}:${huntId}:progress`) / 4294967296;
   if (demoScore(player, huntId) === null) return 0;
-  const startAt = h * 0.8;
+  const startAt = h * 0.35;
   if (dayFraction < startAt) return 0;
   return Math.min(5, 1 + Math.floor(((dayFraction - startAt) / 0.15) * 5));
 }

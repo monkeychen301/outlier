@@ -96,7 +96,7 @@ export default function LeaderboardPage() {
       )}
 
       {me && me.rank > shown && (
-        <div className="fixed inset-x-0 bottom-[84px] z-30 px-5">
+        <div className="fixed inset-x-0 bottom-[96px] z-30 px-5">
           <div className="mx-auto max-w-md"><Row r={me} floating /></div>
         </div>
       )}

@@ -10,5 +10,7 @@ await out("icon-512.png", iconSvg({ size: 512 }), 512);
 // Maskable: full-bleed background, mark inside the safe zone.
 await out("maskable-512.png", iconSvg({ size: 512, padding: 0.26, radius: 0 }), 512);
 await out("apple-touch-icon.png", iconSvg({ size: 180, radius: 0 }), 180);
+// Browsers accept PNG data in favicon.ico.
+await out("../favicon.ico", iconSvg({ size: 64, padding: 0.12 }), 48);
 writeFileSync("src/app/icon.svg", iconSvg({ size: 64, padding: 0.12 }));
 console.log("icons written");

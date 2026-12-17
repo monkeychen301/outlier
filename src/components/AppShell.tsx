@@ -1,22 +1,21 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { MotionConfig } from "motion/react";
 import { BottomNav } from "./BottomNav";
 import { useGame } from "./useGame";
 import { LogoMark } from "./brand/Logo";
-import { setDemoDayOffset } from "@/lib/time";
 
+const noopSubscribe = () => () => {};
 const NAV_ROUTES = ["/", "/discover", "/leaderboard", "/profile", "/results"];
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const [mounted, setMounted] = useState(false);
+  // False during server render and hydration, true afterwards.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const state = useGame();
   const path = usePathname();
   const router = useRouter();
 
-  useEffect(() => setMounted(true), []);
-  useEffect(() => setDemoDayOffset(state.demoDayOffset), [state.demoDayOffset]);
   useEffect(() => {
     if (mounted && !state.profile && path !== "/onboarding" && !path.startsWith("/legal")) router.replace("/onboarding");
   }, [mounted, state.profile, path, router]);

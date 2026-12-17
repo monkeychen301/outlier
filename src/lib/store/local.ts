@@ -3,6 +3,7 @@
  * state, IndexedDB for photos). Phase 2 swaps this for Supabase.
  */
 import { EMPTY_STATE, type GameState } from "./types";
+import { setDemoDayOffset } from "../time";
 
 const KEY = "outlier:state:v1";
 type Listener = () => void;
@@ -20,6 +21,7 @@ export function loadState(): GameState {
   } catch {
     state = EMPTY_STATE;
   }
+  setDemoDayOffset(state.demoDayOffset);
   return state;
 }
 
