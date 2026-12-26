@@ -27,6 +27,8 @@ export const QUESTS: Quest[] = [
   { id: "shape-hunter", title: "Shape Hunter", difficulty: "Medium", theme: "Patterns", reward: "pattern-geo", xp: 250,
     description: "Discover a circle, triangle, square, spiral and hexagon in the wild.", tip: "Pencils are hexagons. Snail shells are spirals.",
     slots: ["circle", "triangle", "square", "spiral", "hexagon"].map((s) => ({ id: `sh-${s}`, label: s[0].toUpperCase() + s.slice(1), match: [`shape:${s}`] })) },
+  { id: "campus-spirit", title: "Campus Spirit", difficulty: "Easy", theme: "Campus", reward: "hat-campus", xp: 150,
+    description: "Make three campus finds. Campus prompts in the Daily Hunt count too.", tip: "School colors, a favorite study spot, the view from your dorm.", slots: countSlots(3, ["campus"], "Campus find", "cs") },
   { id: "campus-explorer", title: "Campus Explorer", difficulty: "Medium", theme: "Campus", reward: "pack-campus", xp: 250,
     description: "Discover five architectural or natural details around your campus.", tip: "Look up: carvings, weathervanes, odd windows.", slots: countSlots(5, ["campus"], "Detail", "ce") },
   { id: "tiny-wonders", title: "Tiny Wonders", difficulty: "Medium", theme: "Tiny things", reward: "hat-mini", xp: 200,

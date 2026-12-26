@@ -4,7 +4,16 @@
  * See docs/SCORING.md for the reasoning behind every constant.
  */
 
-export type RarityTier = "common" | "unusual" | "rare" | "exceptional" | "outlier";
+/**
+ * Rarity tiers, named for how much Ollie changes color when the result is revealed.
+ * Ordered from most common to rarest.
+ */
+export type RarityTier = "camouflaged" | "spotted" | "colorShift" | "wildFind" | "standout" | "outlier";
+export const TIER_ORDER: RarityTier[] = ["camouflaged", "spotted", "colorShift", "wildFind", "standout", "outlier"];
+
+export function tierRank(t: RarityTier | null | undefined): number {
+  return t ? TIER_ORDER.indexOf(t) : -1;
+}
 
 export interface ScoringConfig {
   maxScore: number;
@@ -22,7 +31,10 @@ export interface ScoringConfig {
   outlierMinSample: number;
   /** …and a raw frequency at or below this. */
   outlierMaxFrequency: number;
-  tierThresholds: { exceptional: number; rare: number; unusual: number };
+  /** Smoothed-frequency ceilings for each tier (Outlier has its own rule). */
+  tierThresholds: { standout: number; wildFind: number; colorShift: number; spotted: number };
+  /** "One of a Find": the only player with this answer, on a prompt with at least this many valid answers. */
+  oneOfAFindMinSample: number;
 }
 
 export const DEFAULT_SCORING: ScoringConfig = {
@@ -34,7 +46,8 @@ export const DEFAULT_SCORING: ScoringConfig = {
   uncertainCap: 50,
   outlierMinSample: 500,
   outlierMaxFrequency: 0.002,
-  tierThresholds: { exceptional: 0.01, rare: 0.04, unusual: 0.12 },
+  tierThresholds: { standout: 0.01, wildFind: 0.025, colorShift: 0.05, spotted: 0.12 },
+  oneOfAFindMinSample: 200,
 };
 
 export interface AnswerInput {
@@ -53,6 +66,8 @@ export interface AnswerScore {
   /** Smoothed share used for scoring, 0–1. */
   smoothedFrequency: number;
   provisional: boolean;
+  /** Nobody else gave this answer, and enough players answered for that to mean something. */
+  oneOfAFind: boolean;
 }
 
 export function smoothedFrequency(count: number, total: number, cfg = DEFAULT_SCORING): number {
@@ -76,15 +91,16 @@ export function roundScore(x: number): number {
 export function tierFor(rawFreq: number, smoothed: number, totalValid: number, cfg = DEFAULT_SCORING): RarityTier {
   if (totalValid >= cfg.outlierMinSample && rawFreq <= cfg.outlierMaxFrequency) return "outlier";
   const t = cfg.tierThresholds;
-  if (smoothed <= t.exceptional) return "exceptional";
-  if (smoothed <= t.rare) return "rare";
-  if (smoothed <= t.unusual) return "unusual";
-  return "common";
+  if (smoothed <= t.standout) return "standout";
+  if (smoothed <= t.wildFind) return "wildFind";
+  if (smoothed <= t.colorShift) return "colorShift";
+  if (smoothed <= t.spotted) return "spotted";
+  return "camouflaged";
 }
 
 export function scoreAnswer(input: AnswerInput, cfg = DEFAULT_SCORING): AnswerScore {
   if (input.verdict === "invalid" || input.verdict === "skipped" || input.totalValid <= 0) {
-    return { score: 0, tier: null, frequency: 0, smoothedFrequency: 0, provisional: false };
+    return { score: 0, tier: null, frequency: 0, smoothedFrequency: 0, provisional: false, oneOfAFind: false };
   }
   const count = Math.max(1, input.categoryCount);
   const total = Math.max(count, input.totalValid);
@@ -93,7 +109,8 @@ export function scoreAnswer(input: AnswerInput, cfg = DEFAULT_SCORING): AnswerSc
   const raw = cfg.minValidScore + (cfg.maxScore - cfg.minValidScore) * rarityFraction(smoothed, cfg);
   const provisional = input.verdict === "uncertain";
   const score = roundScore(provisional ? Math.min(raw, cfg.uncertainCap) : raw);
-  return { score, tier: tierFor(frequency, smoothed, total, cfg), frequency, smoothedFrequency: smoothed, provisional };
+  const oneOfAFind = !provisional && count === 1 && total >= cfg.oneOfAFindMinSample;
+  return { score, tier: tierFor(frequency, smoothed, total, cfg), frequency, smoothedFrequency: smoothed, provisional, oneOfAFind };
 }
 
 /** Standard competition ranking: ties share a rank (1, 2, 2, 4). Input order is preserved. */
@@ -118,10 +135,27 @@ export function percentileBeaten(score: number, others: number[]): number {
   return ((below + equal / 2) / others.length) * 100;
 }
 
-export const TIER_META: Record<RarityTier, { label: string; color: string; blurb: string }> = {
-  common: { label: "Common", color: "#9AA0AA", blurb: "Lots of players found this." },
-  unusual: { label: "Unusual", color: "#5EC8FF", blurb: "Off the beaten path." },
-  rare: { label: "Rare", color: "#B49BFF", blurb: "Few players spotted this." },
-  exceptional: { label: "Exceptional", color: "#FFB547", blurb: "Almost nobody found this." },
-  outlier: { label: "Outlier", color: "#C6FF37", blurb: "Found by a tiny fraction of players." },
+export interface TierMeta {
+  label: string;
+  /** Solid badge color, readable with dark text. */
+  color: string;
+  /** Darker shade for text on cream. */
+  text: string;
+  blurb: string;
+  /** What Ollie does at this tier. */
+  ollie: string;
+}
+
+export const TIER_META: Record<RarityTier, TierMeta> = {
+  camouflaged: { label: "Camouflaged", color: "#B9C4A8", text: "#56664A", blurb: "Lots of players found this too.", ollie: "Ollie blends right in." },
+  spotted: { label: "Spotted", color: "#5BE36A", text: "#1D8A33", blurb: "A little off the beaten path.", ollie: "Ollie turns bright green." },
+  colorShift: { label: "Color Shift", color: "#3FD0E8", text: "#0E7C9A", blurb: "Few players spotted this.", ollie: "Ollie shifts to blue and turquoise." },
+  wildFind: { label: "Wild Find", color: "#D27BFF", text: "#8A2DBF", blurb: "Very few players found this.", ollie: "Ollie goes purple and pink." },
+  standout: { label: "Standout", color: "#FFB020", text: "#B25E00", blurb: "Almost nobody found this.", ollie: "Ollie glows orange and gold." },
+  outlier: { label: "Outlier", color: "#C6FF37", text: "#1F7A52", blurb: "Found by a tiny fraction of a big crowd.", ollie: "Ollie goes full rainbow." },
+};
+
+export const ONE_OF_A_FIND = {
+  label: "One of a Find",
+  blurb: "You were the only player with this answer.",
 };

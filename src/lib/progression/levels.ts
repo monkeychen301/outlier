@@ -22,7 +22,8 @@ export function levelProgress(xp: number) {
 export const XP = {
   mainValid: 60,
   bonusValid: 25,
-  rarity: { common: 0, unusual: 10, rare: 25, exceptional: 50, outlier: 100 } as Record<string, number>,
+  rarity: { camouflaged: 0, spotted: 10, colorShift: 20, wildFind: 35, standout: 60, outlier: 100 } as Record<string, number>,
+  oneOfAFind: 50,
   explorePhoto: 10,
   /** Exploration photos that earn photo XP per day (anti-farming). */
   explorePhotosPerDay: 8,

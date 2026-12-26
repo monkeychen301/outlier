@@ -1,3 +1,4 @@
+import { tierRank } from "../scoring/rarity";
 import type { GameState, HuntRecord } from "../store/types";
 import { addDays, DAY_MS, huntIdFor } from "../time";
 import { collectionProgress } from "../progression/collections";
@@ -45,9 +46,11 @@ export function personalStats(state: GameState) {
     averageScore: mains.length ? Math.round(mains.reduce((a, b) => a + b, 0) / mains.length) : null,
     bestRank: scored.length ? Math.min(...scored.map((h) => h.result!.rank)) : null,
     validAnswers: answers.filter((a) => a.score.score > 0).length,
-    rare: answers.filter((a) => a.score.tier === "rare").length,
+    /** Color Shift or rarer. */
+    colorful: answers.filter((a) => tierRank(a.score.tier) >= tierRank("colorShift")).length,
     outliers: answers.filter((a) => a.score.tier === "outlier").length,
-    exceptional: answers.filter((a) => a.score.tier === "exceptional").length,
+    standouts: answers.filter((a) => a.score.tier === "standout").length,
+    oneOfAFinds: answers.filter((a) => a.score.oneOfAFind).length,
   };
 }
 
@@ -84,7 +87,8 @@ export function badges(state: GameState, todayId: string): Badge[] {
     { id: "first-hunt", name: "First Light", description: "Play your first Daily Hunt.", earned: s.huntsPlayed >= 1 },
     { id: "first-quest", name: "Side Tracked", description: "Finish a SideQuest.", earned: Object.values(state.quests).some((q) => q.claimedAt) },
     { id: "outlier", name: "True Outlier", description: "Find an answer rated Outlier.", earned: s.outliers >= 1 },
-    { id: "exceptional", name: "Sharp Eye", description: "Find an Exceptional answer.", earned: s.exceptional >= 1 },
+    { id: "one-of-a-find", name: "One of a Find", description: "Be the only player with a valid answer, in a big crowd.", earned: s.oneOfAFinds >= 1 },
+    { id: "standout", name: "Standout", description: "Make Ollie glow orange and gold.", earned: s.standouts + s.outliers >= 1 },
     { id: "streak-3", name: "Three-Peat", description: "Play three days in a row.", earned: bestStreak(state) >= 3 || streak(state, todayId) >= 3 },
     { id: "fifty", name: "Field Notes", description: "Make 50 discoveries.", earned: state.discoveries.length >= 50 },
     { id: "top-10", name: "Top Ten", description: "Finish in the global top 10.", earned: (s.bestRank ?? Infinity) <= 10 },

@@ -1,23 +1,21 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useGame } from "@/components/useGame";
 import { useBlobUrl, usePhotoUrl } from "@/components/hunt/usePhotoUrl";
-import { Burst } from "@/components/hunt/Burst";
-import { Ollie, OllieAvatar } from "@/components/ollie/Ollie";
+import { OllieAvatar } from "@/components/ollie/Ollie";
+import { RarityReveal, TierOllie, type RevealPhase } from "@/components/ollie/RarityReveal";
 import { demoLook } from "@/lib/demo/looks";
 import { buildBoard } from "@/lib/demo/leaderboard";
-import { reaction } from "@/lib/progression/ollieLines";
 import { Button } from "@/components/ui/Button";
 import { DemoTag } from "@/components/ui/DemoTag";
-import { TierBadge } from "@/components/ui/TierBadge";
+import { OneOfAFindBadge, TierBadge } from "@/components/ui/TierBadge";
 import { Toggle } from "@/components/ui/Toggle";
 import { getState } from "@/lib/store/local";
 import { useCountUp } from "./useCountUp";
 import { renderShareCard } from "./shareCard";
 import { markRevealed, scoreHunt, updateProfile } from "@/lib/game/actions";
-import { rarestFinds } from "@/lib/demo/crowd";
 import { demoFriendProgress, demoFriends, demoScore } from "@/lib/demo/players";
 import { PROMPTS_BY_ID } from "@/lib/prompts/data";
 import { TIER_META } from "@/lib/scoring/rarity";
@@ -44,7 +42,7 @@ export function ResultsView({ huntId }: { huntId: string }) {
       <main className="safe-top flex min-h-[70dvh] flex-col items-center justify-center px-8 text-center">
         <h1 className="font-display text-2xl font-bold">No results yet</h1>
         <p className="mt-2 text-muted">Finish the hunt to unlock your reveal.</p>
-        <Link href="/play" className="mt-6 rounded-full bg-lime px-6 py-3 font-display font-bold text-ink">Go hunting</Link>
+        <Link href="/play" className="mt-6 rounded-full pop border-[3px] border-ink bg-lime px-6 py-3 font-display font-bold text-ink">Go hunting</Link>
       </main>
     );
   }
@@ -53,117 +51,75 @@ export function ResultsView({ huntId }: { huntId: string }) {
   return <Summary hunt={hunt} />;
 }
 
-/* ── Reveal: one card per prompt, then the total ─────────────────────── */
+/* ── Reveal: Ollie changes color to match the main answer's rarity ───── */
 
 function Reveal({ hunt, onDone }: { hunt: HuntRecord; onDone: () => void }) {
-  const [i, setI] = useState(0);
-  const prompts = hunt.result!.prompts;
-  const last = i >= prompts.length;
-
-  useEffect(() => {
-    if (last) return;
-    const t = setTimeout(() => setI((x) => x + 1), 2600);
-    return () => clearTimeout(t);
-  }, [i, last]);
-
-  return (
-    <main className="safe-top flex min-h-dvh flex-col px-5 pb-8" onClick={() => !last && setI((x) => x + 1)}>
-      <header className="flex items-center justify-between py-2">
-        <span className="text-sm font-semibold uppercase tracking-wider text-muted">
-          Hunt #{huntNumber(hunt.huntId)} reveal <DemoTag className="ml-1" />
-        </span>
-        {!last && (
-          <button onClick={(e) => { e.stopPropagation(); setI(prompts.length); }} className="min-h-11 px-2 text-sm font-semibold text-muted hover:text-fg">
-            Skip
-          </button>
-        )}
-      </header>
-      <div className="mt-2 flex gap-1.5" aria-hidden="true">
-        {prompts.map((_, k) => <span key={k} className={`h-1 flex-1 rounded-full ${k < i ? "bg-lime" : k === i ? "bg-fg/60" : "bg-line"}`} />)}
-      </div>
-      <AnimatePresence mode="wait">
-        {last ? (
-          <TotalReveal key="total" hunt={hunt} onDone={onDone} />
-        ) : (
-          <RevealCard key={i} hunt={hunt} p={prompts[i]} index={i} />
-        )}
-      </AnimatePresence>
-      {!last && <p className="mt-4 text-center text-xs text-faint">Tap to continue</p>}
-    </main>
-  );
-}
-
-function RevealCard({ hunt, p, index }: { hunt: HuntRecord; p: PromptResult; index: number }) {
-  const prompt = PROMPTS_BY_ID[p.promptId];
+  const state = useGame();
+  const r = hunt.result!;
+  const p = r.prompts[0];
   const answer = hunt.answers[p.promptId];
   const url = usePhotoUrl(answer?.photoId);
-  const score = useCountUp(p.score.score, 900, true);
+  const [phase, setPhase] = useState<RevealPhase>("blend");
+  const onPhase = useCallback((ph: RevealPhase) => setPhase(ph), []);
   const tier = p.score.tier;
-  const color = tier ? TIER_META[tier].color : "#6F727B";
-  const big = tier === "outlier" || tier === "exceptional";
+  const done = phase === "done";
+  const score = useCountUp(p.score.score, 1100, phase !== "blend");
+  const bonusPoints = r.total - r.main;
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 30, rotate: -1.5 }}
-      animate={{ opacity: 1, y: 0, rotate: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      transition={{ duration: 0.3 }}
-      className="mt-5 flex flex-1 flex-col"
-      aria-live="polite"
-    >
-      <p className="text-sm text-muted">{index + 1}. {prompt?.text}</p>
-      <div className="relative mt-3 flex-1 overflow-hidden rounded-[var(--radius-card)] bg-surface" style={{ boxShadow: `inset 0 0 0 3px ${color}` }}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- local blob URL */}
-        {url ? <img src={url} alt={p.category || "Your photo"} className="absolute inset-0 h-full w-full object-cover" /> : (
-          <div className="absolute inset-0 flex items-center justify-center font-display text-2xl text-faint">{!answer ? "Not played" : answer.status === "skipped" ? "Skipped" : "No photo"}</div>
+    <main className="safe-top flex min-h-[calc(100dvh-7.5rem)] flex-col px-5 pb-4">
+      <header className="flex items-center justify-between py-2">
+        <span className="font-display text-sm font-semibold text-muted">
+          Hunt #{huntNumber(hunt.huntId)} results <DemoTag className="ml-1" />
+        </span>
+        {!done && (
+          <button onClick={onDone} className="min-h-11 px-2 font-display text-sm font-semibold text-muted hover:text-fg">Skip</button>
         )}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-5 pt-20">
-          {tier ? (
-            <>
-              <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.55, type: "spring", stiffness: 300, damping: 15 }}>
-                <TierBadge tier={tier} size="lg" />
-              </motion.div>
-              <div className="mt-2 font-display text-3xl font-bold text-white">{p.category}</div>
-              <div className="mt-1 text-sm text-white/70">
-                {pct(p)} of players found this · {p.categoryCount.toLocaleString()} of {p.totalValid.toLocaleString()}
-                {p.score.provisional && " · provisional, pending review"}
-              </div>
-            </>
-          ) : (
-            <div className="font-display text-xl font-bold text-white/80">{!answer ? "Not played" : answer.status === "skipped" ? "Skipped" : "Not accepted"}</div>
-          )}
-        </div>
-        <div className="absolute right-4 top-4 text-right">
-          {big && <Burst count={14} radius={70} color={color} />}
-          <div className="font-display text-6xl font-bold tabular drop-shadow-lg" style={{ color }}>{score}</div>
-        </div>
-      </div>
-    </motion.section>
-  );
-}
+      </header>
 
-function TotalReveal({ hunt, onDone }: { hunt: HuntRecord; onDone: () => void }) {
-  const r = hunt.result!;
-  const main = useCountUp(r.main, 1200, true);
-  const tier = r.prompts[0]?.score.tier ?? null;
-  return (
-    <motion.section initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-1 flex-col items-center justify-center text-center" aria-live="polite">
-      <Ollie className="w-56" say={null} mood={tier === "outlier" || tier === "exceptional" || tier === "rare" ? "wow" : "cheer"} expression="expr-excited" />
-      <div className="relative mt-4">
-        <Burst count={22} radius={140} />
-        <div className="font-display text-[6rem] font-bold leading-none text-lime tabular">{main}</div>
+      <RarityReveal tier={tier} look={state.profile!.ollie} onPhase={onPhase} className="mt-2" />
+
+      <section className="mt-5 flex items-center gap-4" aria-live="polite">
+        <div className="h-20 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-ink bg-surface-2">
+          {/* eslint-disable-next-line @next/next/no-img-element -- local blob URL */}
+          {url && <img src={url} alt={p.category || "Your photo"} className="h-full w-full object-cover" />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="line-clamp-2 text-sm text-muted">{PROMPTS_BY_ID[p.promptId]?.text}</p>
+          <p className="truncate font-display text-2xl font-semibold">{p.category || (!answer ? "Not played" : answer.status === "skipped" ? "Skipped" : "Not accepted")}</p>
+        </div>
+        <div className="font-display text-6xl font-bold leading-none tabular" style={{ color: tier ? TIER_META[tier].text : "#8a918b" }}>{score}</div>
+      </section>
+
+      <AnimatePresence>
+        {done && (
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 22 }} className="mt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {tier && <TierBadge tier={tier} size="lg" />}
+              {p.score.oneOfAFind && (
+                <motion.span initial={{ scale: 0, rotate: -12 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.35, type: "spring", stiffness: 300, damping: 12 }}>
+                  <OneOfAFindBadge size="lg" />
+                </motion.span>
+              )}
+            </div>
+            {p.totalValid > 0 && (
+              <p className="mt-2 text-muted">
+                {p.categoryCount === 1 ? "Only you" : `${pct(p)} of players`} found this ({p.categoryCount.toLocaleString()} of {p.totalValid.toLocaleString()}). {tier && TIER_META[tier].ollie}
+                {p.score.provisional && " Provisional until reviewed."}
+              </p>
+            )}
+            <p className="mt-1 text-sm text-muted">
+              Rank <span className="font-semibold text-fg">#{r.rank.toLocaleString()}</span> of {r.players.toLocaleString()}
+              {bonusPoints > 0 && <> · bonus prompts +{bonusPoints}</>}
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="mt-auto pt-6">
+        <Button className="w-full" onClick={onDone} disabled={!done}>See full results</Button>
       </div>
-      <div className="font-display text-xl font-bold text-faint">Daily Hunt score, out of 100</div>
-      <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }} className="mt-4 text-lg font-semibold">
-        {reaction(tier, r.main > 0)}
-      </motion.p>
-      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }} className="text-muted">
-        Better than {Math.round(r.percentile)}% of players · rank #{r.rank.toLocaleString()} · extended total {r.total}
-      </motion.p>
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6 }} className="mt-8 w-full">
-        <Button className="w-full" onClick={onDone}>See full results</Button>
-      </motion.div>
-    </motion.section>
+    </main>
   );
 }
 
@@ -184,6 +140,7 @@ function Summary({ hunt }: { hunt: HuntRecord }) {
     rows.push({ id: "me", name: profile.username, score: r.main, look: profile.ollie });
     return rows.sort((a, b) => b.score - a.score);
   }, [hunt.huntId, profile, r.main]);
+  const mainTier = r.prompts[0]?.score.tier ?? null;
   const uniRank = useMemo(() => (profile.university ? buildBoard(state, hunt.huntId, "university", "daily").find((x) => x.me) : null), [state, hunt.huntId, profile.university]);
 
   return (
@@ -196,18 +153,30 @@ function Summary({ hunt }: { hunt: HuntRecord }) {
         <span className="w-9" />
       </header>
 
-      <section className="mt-2 rounded-[var(--radius-card)] bg-surface p-6 text-center">
-        <div className="text-xs font-semibold uppercase tracking-wider text-muted">Daily Hunt score</div>
-        <div className="mt-1 font-display text-7xl font-bold leading-none text-lime tabular">{r.main}<span className="text-2xl text-faint">/100</span></div>
-        <p className="mt-3 text-muted">
-          Global <span className="font-semibold text-fg">#{r.rank.toLocaleString()}</span> · top {Math.max(1, Math.round(100 - r.percentile))}% of {r.players.toLocaleString()} <DemoTag className="ml-1" />
-        </p>
-        <p className="mt-1 text-sm text-muted">
-          Friends <span className="font-semibold text-fg">#{friends.findIndex((f) => f.id === "me") + 1}</span> of {friends.length}
-          {uniRank && <> · {profile.university} <span className="font-semibold text-fg">#{uniRank.rank}</span></>}
-          {" "}· extended total {r.total}
-        </p>
+      <section className="mt-2 flex items-center gap-4 rounded-[var(--radius-card)] bg-surface p-5">
+        {mainTier ? <TierOllie tier={mainTier} look={profile.ollie} size={84} /> : <OllieAvatar look={profile.ollie} size={84} />}
+        <div className="min-w-0 flex-1">
+          <div className="font-display text-sm font-semibold text-muted">Daily Hunt score</div>
+          <div className="font-display text-6xl font-bold leading-none tabular" style={{ color: mainTier ? TIER_META[mainTier].text : undefined }}>{r.main}<span className="text-xl text-faint">/100</span></div>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {mainTier && <TierBadge tier={mainTier} />}
+            {r.prompts[0]?.score.oneOfAFind && <OneOfAFindBadge />}
+          </div>
+        </div>
       </section>
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+        {[
+          [uniRank ? "Campus" : "Global", `#${(uniRank?.rank ?? r.rank).toLocaleString()}`],
+          ["Friends", `#${friends.findIndex((f) => f.id === "me") + 1}`],
+          ["With bonus", `${r.total}`],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-3xl bg-surface px-2 py-3">
+            <div className="font-display text-2xl font-semibold tabular">{value}</div>
+            <div className="text-xs text-muted">{label}</div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 px-1 text-xs text-faint">Global #{r.rank.toLocaleString()} of {r.players.toLocaleString()} <DemoTag className="ml-1" /></p>
 
       <section className="mt-6" aria-labelledby="answers">
         <h2 id="answers" className="mb-3 font-display text-lg font-bold">Your finds</h2>
@@ -215,7 +184,7 @@ function Summary({ hunt }: { hunt: HuntRecord }) {
           {r.prompts.map((p) => <AnswerRow key={p.promptId} hunt={hunt} p={p} />)}
         </ul>
         <p className="mt-2 px-1 text-xs text-faint">
-          The first card is today&apos;s main prompt, which sets your rank. Bonus answers add XP and to your extended total. Score = how rare your answer was. <Link href="/how-scoring-works" className="underline">How scoring works</Link>
+          The first find is today&apos;s main prompt and sets your rank. Bonus finds add XP. The rarer the answer, the more points. <Link href="/how-scoring-works" className="underline">How scoring works</Link>
         </p>
       </section>
 
@@ -238,25 +207,9 @@ function Summary({ hunt }: { hunt: HuntRecord }) {
         </ol>
       </section>
 
-      <section className="mt-8" aria-labelledby="rare">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 id="rare" className="font-display text-lg font-bold">Rarest finds today</h2>
-          <DemoTag />
-        </div>
-        <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-2">
-          {hunt.promptIds.flatMap((id) => rarestFinds(hunt.huntId, PROMPTS_BY_ID[id], 1).map((c) => ({ id, c }))).map(({ id, c }) => (
-            <div key={id + c.key} className="w-44 shrink-0 rounded-3xl bg-surface p-4">
-              <div className="text-xs text-muted line-clamp-2">{PROMPTS_BY_ID[id].text}</div>
-              <div className="mt-3 font-display text-xl font-bold">{c.category}</div>
-              <div className="mt-1 text-xs text-faint">{c.count} player{c.count === 1 ? "" : "s"}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
       <div className="mt-8 flex gap-3">
         <Link href="/leaderboard" className="flex min-h-12 flex-1 items-center justify-center rounded-full bg-surface-2 font-display font-bold">Leaderboard</Link>
-        <Link href="/discover" className="flex min-h-12 flex-1 items-center justify-center rounded-full bg-surface-2 font-display font-bold">Discover</Link>
+        <Link href="/discover" className="flex min-h-12 flex-1 items-center justify-center rounded-full bg-surface-2 font-display font-bold">Campus gallery</Link>
       </div>
     </main>
   );
@@ -276,10 +229,11 @@ function AnswerRow({ hunt, p }: { hunt: HuntRecord; p: PromptResult }) {
         <div className="truncate font-display font-bold">{p.category || (!answer ? "Not played" : answer.status === "skipped" ? "Skipped" : "Not accepted")}</div>
         <div className="mt-0.5 flex items-center gap-2">
           {p.score.tier && <TierBadge tier={p.score.tier} />}
+          {p.score.oneOfAFind && <OneOfAFindBadge />}
           {p.totalValid > 0 && <span className="text-xs text-faint">{pct(p)}</span>}
         </div>
       </div>
-      <div className="font-display text-2xl font-bold tabular" style={{ color: p.score.tier ? TIER_META[p.score.tier].color : "#6F727B" }}>
+      <div className="font-display text-2xl font-bold tabular" style={{ color: p.score.tier ? TIER_META[p.score.tier].text : "#8a918b" }}>
         {p.score.score}
       </div>
     </li>

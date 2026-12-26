@@ -54,7 +54,7 @@ export default function JournalPage() {
       <section className="mt-8" aria-labelledby="all">
         <div className="mb-3 flex items-center justify-between">
           <h2 id="all" className="font-display text-lg font-bold">All discoveries</h2>
-          <Link href="/snap" className="text-sm font-semibold text-lime">+ Snap a find</Link>
+          <Link href="/snap" className="text-sm font-semibold text-leaf">+ Snap a find</Link>
         </div>
         {recent.length === 0 ? (
           <p className="rounded-3xl bg-surface p-6 text-center text-sm text-muted">Every accepted photo lands here: hunt answers and exploration finds.</p>
@@ -128,7 +128,7 @@ function CollectionDetail({ p, onView }: { p: CollectionProgress; onView: (d: Di
           </div>
         </div>
       )}
-      <Link href="/snap" className="mt-4 flex min-h-12 items-center justify-center rounded-full bg-lime font-display font-bold text-ink">Find one</Link>
+      <Link href="/snap" className="mt-4 flex min-h-12 items-center justify-center rounded-full pop border-[3px] border-ink bg-lime font-display font-bold text-ink">Find one</Link>
     </div>
   );
 }

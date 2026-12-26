@@ -23,8 +23,8 @@ async function loadImage(blob: Blob): Promise<ImageBitmap | null> {
 export async function renderShareCard(opts: { huntId: string; result: HuntResult; photos: Array<Blob | null>; includePhotos: boolean }): Promise<Blob> {
   const { huntId, result, photos, includePhotos } = opts;
   await Promise.all([
-    document.fonts.load('700 100px "Space Grotesk Variable"'),
-    document.fonts.load('500 40px "Inter Variable"'),
+    document.fonts.load('700 100px "Fredoka Variable"'),
+    document.fonts.load('500 40px "Nunito Variable"'),
   ]).catch(() => undefined);
 
   const c = document.createElement("canvas");
@@ -54,12 +54,12 @@ export async function renderShareCard(opts: { huntId: string; result: HuntResult
     logo.close();
   }
   ctx.fillStyle = "#FAF9F0";
-  ctx.font = '700 64px "Space Grotesk Variable", sans-serif';
+  ctx.font = '700 64px "Fredoka Variable", sans-serif';
   ctx.textBaseline = "middle";
   ctx.fillText(brand.name.toLowerCase(), ox + 120, oy + 54);
 
   ctx.fillStyle = "#A2A5AE";
-  ctx.font = '600 34px "Inter Variable", sans-serif';
+  ctx.font = '600 34px "Nunito Variable", sans-serif';
   ctx.textAlign = "right";
   ctx.fillText(`Hunt #${huntNumber(huntId)} · ${formatHuntDate(huntId)}`, W - 80, oy + 54);
   ctx.textAlign = "left";
@@ -67,16 +67,16 @@ export async function renderShareCard(opts: { huntId: string; result: HuntResult
   // Score
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#C6FF37";
-  ctx.font = '700 260px "Space Grotesk Variable", sans-serif';
+  ctx.font = '700 260px "Fredoka Variable", sans-serif';
   const scoreText = String(result.main);
   ctx.fillText(scoreText, 72, 480);
   const sw = ctx.measureText(scoreText).width;
   ctx.fillStyle = "#6F727B";
-  ctx.font = '700 80px "Space Grotesk Variable", sans-serif';
+  ctx.font = '700 80px "Fredoka Variable", sans-serif';
   ctx.fillText("/100", 72 + sw + 16, 480);
 
   ctx.fillStyle = "#FAF9F0";
-  ctx.font = '600 44px "Inter Variable", sans-serif';
+  ctx.font = '600 44px "Nunito Variable", sans-serif';
   const top = Math.max(1, Math.round(100 - result.percentile));
   ctx.fillText(`Top ${top}% · Rank #${result.rank.toLocaleString()}`, 80, 570);
 
@@ -113,18 +113,18 @@ export async function renderShareCard(opts: { huntId: string; result: HuntResult
 
     ctx.textAlign = "center";
     ctx.fillStyle = tier ? color : "#6F727B";
-    ctx.font = '700 56px "Space Grotesk Variable", sans-serif';
+    ctx.font = '700 56px "Fredoka Variable", sans-serif';
     ctx.fillText(p && p.score.score > 0 ? String(p.score.score) : "–", x + tileW / 2, ty + tileH + 74);
-    ctx.font = '600 22px "Inter Variable", sans-serif';
+    ctx.font = '600 22px "Nunito Variable", sans-serif';
     ctx.fillText(tier ? TIER_META[tier].label.toUpperCase() : "SKIPPED", x + tileW / 2, ty + tileH + 110);
     ctx.textAlign = "left";
   }
 
   // Footer
   ctx.fillStyle = "#A9B0AA";
-  ctx.font = '500 30px "Inter Variable", sans-serif';
+  ctx.font = '500 30px "Nunito Variable", sans-serif';
   ctx.fillText(`Main prompt + ${n - 1} bonus · extended total ${result.total}`, 80, H - 150);
-  ctx.font = '500 36px "Inter Variable", sans-serif';
+  ctx.font = '500 36px "Nunito Variable", sans-serif';
   ctx.fillText(brand.tagline, 80, H - 90);
 
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("render failed"))), "image/png"));

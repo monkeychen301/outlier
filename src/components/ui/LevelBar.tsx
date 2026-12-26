@@ -8,7 +8,7 @@ export function LevelBar({ xp, compact = false }: { xp: number; compact?: boolea
     <div>
       <div className="flex items-baseline justify-between">
         <span className={`font-display font-bold ${compact ? "text-sm" : "text-base"}`}>
-          Level <span className="tabular text-lime">{p.level}</span>
+          Level <span className="tabular text-leaf">{p.level}</span>
         </span>
         <span className="text-xs tabular text-muted">{p.toNext.toLocaleString()} XP to level {p.level + 1}</span>
       </div>

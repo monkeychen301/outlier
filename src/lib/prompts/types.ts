@@ -19,6 +19,8 @@ export interface Prompt {
   tags?: string[];
   /** Good as the single main prompt: doable in a few minutes anywhere. */
   everyday?: boolean;
+  /** Campus id (see src/config/campuses.ts) for campus-only prompts. General prompts leave this out. */
+  campus?: string;
   /**
    * DEMO ONLY: plausible answer categories with relative popularity, used to
    * simulate a crowd until real submissions exist. Ignored in production.

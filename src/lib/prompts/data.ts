@@ -1,4 +1,5 @@
 import type { Prompt } from "./types";
+import { BOSTON_COLLEGE_PROMPTS } from "./campus/boston-college";
 
 /**
  * Original Outlier prompt library.
@@ -168,7 +169,12 @@ export const PROMPTS: Prompt[] = [
     demoAnswers: [["Pot and spoon", 18], ["Glass of water", 12], ["Rubber band", 10], ["Bottle", 12], ["Railing", 5], ["Bucket", 6], ["Comb", 2], ["Grass blade", 1]] },
 ];
 
-export const PROMPTS_BY_ID: Record<string, Prompt> = Object.fromEntries(PROMPTS.map((p) => [p.id, p]));
+/** Campus prompt packs, keyed by campus id. */
+export const CAMPUS_PROMPTS: Record<string, Prompt[]> = {
+  "boston-college": BOSTON_COLLEGE_PROMPTS,
+};
+
+export const PROMPTS_BY_ID: Record<string, Prompt> = Object.fromEntries([...PROMPTS, ...Object.values(CAMPUS_PROMPTS).flat()].map((p) => [p.id, p]));
 
 /** Used for the practice round during onboarding. Not part of daily scheduling. */
 export const PRACTICE_PROMPT: Prompt = {

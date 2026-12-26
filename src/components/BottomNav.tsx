@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
+import { useGame, useNow } from "./useGame";
+import { huntIdFor } from "@/lib/time";
 
 /* Original nav glyphs, drawn on a 24px grid. */
 const icons = {
@@ -39,37 +41,70 @@ const icons = {
   ),
 };
 
-const ITEMS = [
+const LEFT = [
   { href: "/", label: "Home", icon: icons.home },
-  { href: "/quests", label: "SideQuests", icon: icons.quests },
-  { href: "/discover", label: "Discover", icon: icons.discover },
   { href: "/leaderboard", label: "Ranks", icon: icons.leaderboard },
-  { href: "/ollie", label: "My Ollie", icon: icons.ollie },
+] as const;
+const RIGHT = [
+  { href: "/quests", label: "Quests", icon: icons.quests },
+  { href: "/ollie", label: "Ollie", icon: icons.ollie },
 ] as const;
 
+function isActive(path: string, href: string) {
+  if (href === "/") return path === "/";
+  if (href === "/ollie") return path.startsWith("/ollie") || path.startsWith("/profile") || path.startsWith("/journal");
+  if (href === "/leaderboard") return path.startsWith("/leaderboard") || path.startsWith("/discover");
+  return path.startsWith(href);
+}
+
+function NavLink({ item, path }: { item: (typeof LEFT)[number] | (typeof RIGHT)[number]; path: string }) {
+  const active = isActive(path, item.href);
+  return (
+    <li>
+      <Link
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={`relative flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 font-display text-[12px] font-semibold transition-colors ${active ? "text-forest" : "text-faint hover:text-muted"}`}
+      >
+        <motion.svg whileTap={{ scale: 0.8 }} width="26" height="26" viewBox="0 0 24 24" fill={active ? "#C6FF37" : "none"} stroke="currentColor" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+          {item.icon}
+        </motion.svg>
+        {item.label}
+      </Link>
+    </li>
+  );
+}
+
+/** Four tabs and a big camera button in the middle: the Daily Hunt is one tap away from anywhere. */
 export function BottomNav() {
   const path = usePathname();
+  const state = useGame();
+  const t = useNow(30_000);
+  const huntId = t ? huntIdFor(t) : null;
+  const hunt = huntId ? state.hunts[huntId] : undefined;
+  const mainId = hunt?.promptIds[0];
+  const mainDone = !!(mainId && hunt?.answers[mainId]);
+  const cameraHref = mainDone ? "/snap?camera=1" : "/play?camera=1";
   return (
-    <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line/60 bg-bg/90 backdrop-blur-xl">
-      <ul className="mx-auto flex max-w-md justify-around px-2 pt-1.5">
-        {ITEMS.map((item) => {
-          const active = item.href === "/" ? path === "/" : path.startsWith(item.href) || (item.href === "/ollie" && (path.startsWith("/profile") || path.startsWith("/journal")));
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-12 min-w-14 flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 text-[11px] font-semibold transition-colors ${active ? "text-fg" : "text-faint hover:text-muted"}`}
-              >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
-                  {item.icon}
-                </svg>
-                {item.label}
-                {active && <motion.span layoutId="nav-dot" className="absolute -top-1.5 h-1 w-6 rounded-full bg-lime" />}
-              </Link>
-            </li>
-          );
-        })}
+    <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-bg/95 backdrop-blur-xl">
+      <ul className="mx-auto flex max-w-md items-end justify-around px-2 pt-1.5">
+        {LEFT.map((item) => <NavLink key={item.href} item={item} path={path} />)}
+        <li className="-mt-8">
+          <Link href={cameraHref} aria-label={mainDone ? "Spotter Mode camera" : "Play today's hunt"} className="block">
+            <motion.span
+              whileTap={{ scale: 0.88 }}
+              animate={mainDone ? undefined : { scale: [1, 1.06, 1] }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+              className="pop flex h-[72px] w-[72px] items-center justify-center rounded-full border-[3px] border-ink bg-lime text-ink"
+            >
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" />
+                <circle cx="12" cy="12.5" r="3.4" />
+              </svg>
+            </motion.span>
+          </Link>
+        </li>
+        {RIGHT.map((item) => <NavLink key={item.href} item={item} path={path} />)}
       </ul>
     </nav>
   );

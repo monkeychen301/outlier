@@ -1,10 +1,25 @@
 import Link from "next/link";
-import { DEFAULT_SCORING as C, TIER_META } from "@/lib/scoring/rarity";
+import { TierOllie } from "@/components/ollie/RarityReveal";
+import { DEFAULT_SCORING as C, ONE_OF_A_FIND, TIER_META, TIER_ORDER, type RarityTier } from "@/lib/scoring/rarity";
+import { DEFAULT_LOOK } from "@/lib/store/types";
+
+const pctText = (x: number) => `${+(x * 100).toFixed(1)}%`;
+
+function tierRange(tier: RarityTier) {
+  const t = C.tierThresholds;
+  switch (tier) {
+    case "camouflaged": return `More than ${pctText(t.spotted)} of players`;
+    case "spotted": return `${pctText(t.colorShift)} to ${pctText(t.spotted)} of players`;
+    case "colorShift": return `${pctText(t.wildFind)} to ${pctText(t.colorShift)}`;
+    case "wildFind": return `${pctText(t.standout)} to ${pctText(t.wildFind)}`;
+    case "standout": return `Under ${pctText(t.standout)}`;
+    case "outlier": return `${pctText(C.outlierMaxFrequency)} or fewer, on prompts with at least ${C.outlierMinSample} valid answers`;
+  }
+}
 
 export const metadata = { title: "How scoring works" };
 
 export default function HowScoringWorks() {
-  const t = C.tierThresholds;
   return (
     <main className="safe-top px-6 pb-12">
       <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold text-muted hover:text-fg">← Home</Link>
@@ -16,14 +31,20 @@ export default function HowScoringWorks() {
         <p><strong>Unsure checks are capped.</strong> If the AI isn&apos;t confident, your answer is scored provisionally (up to {C.uncertainCap}) and sent for review. Invalid, duplicate or skipped answers score 0.</p>
         <p><strong>Scores are final when the hunt closes.</strong> Official scoring runs on the server after the deadline, so everyone is scored against the same crowd. Ties share a rank.</p>
         <div className="rounded-3xl bg-surface p-5">
-          <h2 className="mb-3 font-display text-lg font-bold text-fg">Rarity tiers</h2>
-          <ul className="space-y-2 text-sm">
-            <li><span style={{ color: TIER_META.common.color }} className="font-bold">Common</span>: more than {t.unusual * 100}% of players</li>
-            <li><span style={{ color: TIER_META.unusual.color }} className="font-bold">Unusual</span>: {t.rare * 100}–{t.unusual * 100}%</li>
-            <li><span style={{ color: TIER_META.rare.color }} className="font-bold">Rare</span>: {t.exceptional * 100}–{t.rare * 100}%</li>
-            <li><span style={{ color: TIER_META.exceptional.color }} className="font-bold">Exceptional</span>: under {t.exceptional * 100}%</li>
-            <li><span style={{ color: TIER_META.outlier.color }} className="font-bold">Outlier</span>: {(C.outlierMaxFrequency * 100).toFixed(1)}% or fewer, only on prompts with at least {C.outlierMinSample} valid answers</li>
+          <h2 className="mb-1 font-display text-lg font-bold text-fg">Ollie&apos;s rarity colors</h2>
+          <p className="mb-3 text-sm">When results come out, Ollie changes color to match your answer. The rarer it is, the brighter he gets.</p>
+          <ul className="space-y-2.5 text-sm">
+            {TIER_ORDER.map((tier) => (
+              <li key={tier} className="flex items-center gap-3">
+                <TierOllie tier={tier} look={DEFAULT_LOOK} size={44} />
+                <span>
+                  <span className="block font-display text-base font-semibold" style={{ color: TIER_META[tier].text }}>{TIER_META[tier].label}</span>
+                  <span className="block text-xs">{tierRange(tier)}</span>
+                </span>
+              </li>
+            ))}
           </ul>
+          <p className="mt-4 text-sm"><strong>{ONE_OF_A_FIND.label}:</strong> you were the only player with a valid answer, on a prompt with at least {C.oneOfAFindMinSample} valid answers. Worth a special badge and bonus XP.</p>
         </div>
         <p><strong>Open prompts</strong> (&ldquo;beauty in something ordinary&rdquo;) are judged leniently and scored on how rare your idea was, never on how good someone thinks it is. Community voting for creativity will be a separate award.</p>
       </div>

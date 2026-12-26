@@ -7,7 +7,8 @@ function Player() {
   const params = useSearchParams();
   const practice = params.get("practice") === "1";
   const prompt = params.get("prompt");
-  return <HuntPlayer key={practice ? "practice" : `daily-${prompt}`} practice={practice} promptId={prompt} />;
+  const camera = params.get("camera") === "1";
+  return <HuntPlayer key={practice ? "practice" : `daily-${prompt}`} practice={practice} promptId={prompt} camera={camera} />;
 }
 
 export default function PlayPage() {

@@ -1,242 +1,190 @@
 "use client";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Logo } from "@/components/brand/Logo";
-import { usePhotoUrl } from "@/components/hunt/usePhotoUrl";
 import { Ollie, OllieAvatar } from "@/components/ollie/Ollie";
-import { OllieSvg } from "@/components/ollie/OllieSvg";
+import { TierOllie } from "@/components/ollie/RarityReveal";
 import { useGame, useNow } from "@/components/useGame";
 import { DemoTag } from "@/components/ui/DemoTag";
-import { LevelBar, ProgressBar } from "@/components/ui/LevelBar";
-import { TierBadge } from "@/components/ui/TierBadge";
+import { OneOfAFindBadge, TierBadge } from "@/components/ui/TierBadge";
+import { campusFor } from "@/config/campuses";
 import { demoLook } from "@/lib/demo/looks";
 import { demoFriendProgress, demoFriends } from "@/lib/demo/players";
-import { completedHunts, streak } from "@/lib/game/stats";
-import { COSMETICS, lookValue } from "@/lib/progression/cosmetics";
+import { huntPromptIds } from "@/lib/game/actions";
+import { streak } from "@/lib/game/stats";
+import { levelProgress } from "@/lib/progression/levels";
 import { greeting } from "@/lib/progression/ollieLines";
 import { allQuestProgress } from "@/lib/progression/quests";
-import { totalXp, unlockedItems, unlockLabel, unlockProgress } from "@/lib/progression/rewards";
+import { totalXp } from "@/lib/progression/rewards";
 import { PROMPTS_BY_ID } from "@/lib/prompts/data";
-import { promptsForHunt } from "@/lib/prompts/schedule";
-import type { Discovery } from "@/lib/store/types";
-import { DAY_MS, formatCountdown, formatHuntDate, formatLocalReset, huntIdFor, huntNumber, huntStart, msUntilReset } from "@/lib/time";
+import { DAY_MS, formatLocalReset, huntIdFor, huntStart, msUntilReset } from "@/lib/time";
+
+function timeLeft(ms: number) {
+  const h = Math.floor(ms / 3600_000);
+  const m = Math.floor((ms % 3600_000) / 60_000);
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
 
 export default function HomePage() {
   const state = useGame();
-  const t = useNow();
+  const t = useNow(15_000);
+  const [showBonus, setShowBonus] = useState(false);
   const huntId = t ? huntIdFor(t) : null;
   const hunt = huntId ? state.hunts[huntId] : undefined;
   const quests = useMemo(() => allQuestProgress(state.quests, state.discoveries), [state.quests, state.discoveries]);
-  const upcoming = useMemo(() => {
-    const owned = unlockedItems(state);
-    return COSMETICS.filter((c) => !owned.has(c.id)).map((c) => ({ c, p: unlockProgress(c, state) })).sort((a, b) => b.p - a.p).slice(0, 2);
-  }, [state]);
 
   if (!t || !huntId) return null;
 
-  const promptIds = hunt?.promptIds ?? promptsForHunt(huntId).map((p) => p.id);
+  const profile = state.profile!;
+  const campus = campusFor(profile.university);
+  const promptIds = hunt && Object.keys(hunt.answers).length ? hunt.promptIds : huntPromptIds(huntId, profile.university);
   const main = PROMPTS_BY_ID[promptIds[0]];
   const mainAnswer = hunt?.answers[promptIds[0]];
+  const result = hunt?.result;
+  const mainScore = result?.prompts[0]?.score;
   const bonus = promptIds.slice(1);
-  const active = quests.filter((q) => q.status === "active" || q.status === "ready");
-  const recent = [...state.discoveries].sort((a, b) => b.at - a.at).slice(0, 8);
-  const history = completedHunts(state).filter((h) => h.huntId !== huntId && h.result).slice(0, 4);
+  const bonusDone = bonus.filter((id) => hunt?.answers[id]).length;
+  const activeQuests = quests.filter((q) => q.status === "active" || q.status === "ready");
+  const readyQuests = quests.filter((q) => q.status === "ready").length;
+  const friends = demoFriends();
   const dayFraction = (t - huntStart(huntId)) / DAY_MS;
+  const friendsPlayed = friends.filter((f) => demoFriendProgress(f, huntId, dayFraction) > 0);
+  const level = levelProgress(totalXp(state));
   const currentStreak = streak(state, huntId);
-  const say = greeting(new Date(t).getHours(), `${huntId}:${new Date(t).getHours()}`, !!mainAnswer);
-  const look = state.profile!.ollie;
+  const hour = new Date(t).getHours();
+
+  const say = result
+    ? "Results are in! Tap to see my colors."
+    : mainAnswer
+      ? mainAnswer.status === "skipped" ? "No worries. Try a bonus prompt or Spotter Mode?" : `Locked in! I'll change color when results drop in ${timeLeft(msUntilReset(t))}.`
+      : greeting(hour, `${huntId}:${hour}`, false);
 
   return (
     <main className="safe-top px-5">
       <header className="flex items-center justify-between py-2">
         <Logo size={30} />
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-sm font-semibold" aria-label={`${currentStreak} day streak`}>
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 9.6 6l4.4.2-3.5 2.8 1.3 4.5L8 10.8l-3.8 2.7 1.3-4.5L2 6.2 6.4 6z" fill={currentStreak ? "#C6FF37" : "#737C76"} /></svg>
+          <span className="flex items-center gap-1 rounded-full border-2 border-line bg-surface px-3 py-1 font-display text-sm font-semibold" aria-label={`${currentStreak} day streak`}>
+            <motion.span animate={currentStreak ? { rotate: [0, -10, 10, 0] } : undefined} transition={{ duration: 0.6, delay: 0.4 }} aria-hidden="true">🔥</motion.span>
             <span className="tabular">{currentStreak}</span>
-          </div>
-          <Link href="/profile" aria-label="Explorer profile"><OllieAvatar look={look} size={36} /></Link>
+          </span>
+          <Link href="/ollie" className="flex items-center gap-1.5 rounded-full border-2 border-line bg-surface py-0.5 pl-0.5 pr-3 font-display text-sm font-semibold" aria-label={`Level ${level.level}. My Ollie`}>
+            <OllieAvatar look={profile.ollie} size={28} />
+            Lv {level.level}
+          </Link>
         </div>
       </header>
 
-      <Link href="/ollie" className="mt-2 block" aria-label="My Ollie">
-        <Ollie say={say} />
-      </Link>
-      <div className="mt-3 rounded-3xl bg-surface p-4"><LevelBar xp={totalXp(state)} compact /></div>
-
-      {/* Daily Hunt */}
-      <section className="relative mt-4 overflow-hidden rounded-[var(--radius-card)] bg-surface p-5" aria-labelledby="today">
-        <div className="flex items-baseline justify-between text-xs font-semibold uppercase tracking-wider text-muted">
-          <span id="today">Daily Hunt #{huntNumber(huntId)} · {formatHuntDate(huntId, { weekday: "short" })}</span>
-          <span className="tabular" aria-label="Time left">{formatCountdown(msUntilReset(t))}</span>
-        </div>
-        <h1 className="mt-3 font-display text-[1.9rem] font-bold leading-[1.05] tracking-tight">{main.text}</h1>
-
-        {hunt?.result ? (
-          <div className="mt-4 flex items-end justify-between">
-            <div>
-              <div className="font-display text-5xl font-bold tabular leading-none text-lime">{hunt.result.main}<span className="text-xl text-faint">/100</span></div>
-              <p className="mt-1 text-sm text-muted">Rank #{hunt.result.rank.toLocaleString()} of {hunt.result.players.toLocaleString()} <DemoTag className="ml-1" /></p>
+      {/* The Daily Hunt: Ollie, today's prompt, one big button. */}
+      <section aria-labelledby="today" className="mt-2">
+        <Link href={result ? "/results" : "/ollie"} aria-label={result ? "See results" : "My Ollie"} className="block">
+          {result && mainScore?.tier ? (
+            <div className="flex items-center gap-4 rounded-[var(--radius-card)] border-[3px] border-ink bg-forest p-4 text-cream shadow-[0_6px_0_#13201a]">
+              <TierOllie tier={mainScore.tier} look={profile.ollie} size={96} />
+              <div>
+                <p className="font-display text-sm font-medium text-lime">Today&apos;s result</p>
+                <p className="font-display text-5xl font-bold leading-none tabular">{result.main}<span className="text-lg text-cream/60">/100</span></p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5"><TierBadge tier={mainScore.tier} />{mainScore.oneOfAFind && <OneOfAFindBadge />}</div>
+              </div>
             </div>
-            {hunt.result.prompts[0]?.score.tier && <TierBadge tier={hunt.result.prompts[0].score.tier} size="lg" />}
-          </div>
-        ) : mainAnswer ? (
-          <p className="mt-3 rounded-2xl bg-forest px-4 py-3 text-sm">
-            {mainAnswer.status === "skipped" ? "Skipped today's main prompt." : <>Locked in: <span className="font-semibold text-lime">{mainAnswer.analysis?.category}</span>. Rarity is revealed when the hunt closes.</>}
-          </p>
-        ) : null}
+          ) : (
+            <Ollie say={say} mood={mainAnswer ? "idle" : "cheer"} expression={mainAnswer ? "expr-happy" : "expr-excited"} className="rounded-[var(--radius-card)] border-[3px] border-ink shadow-[0_6px_0_#13201a]" />
+          )}
+        </Link>
 
-        {!mainAnswer && (
-          <Link href="/play" className="mt-5 flex min-h-14 items-center justify-center rounded-full bg-lime font-display text-lg font-bold text-ink transition active:scale-[0.98]">
+        <div className="mt-5 flex items-center gap-2 font-display text-sm font-semibold text-muted">
+          <span id="today" className="rounded-full bg-forest px-3 py-1 text-lime">Daily Hunt</span>
+          {main.campus && campus && <span className="rounded-full px-3 py-1 text-cream" style={{ background: campus.colors.primary }}>{campus.short} campus prompt</span>}
+          <span className="ml-auto tabular" aria-label="Time left">{timeLeft(msUntilReset(t))} left</span>
+        </div>
+        <h1 className="mt-2 font-display text-[2.15rem] font-semibold leading-[1.05] tracking-tight">{main.text}</h1>
+
+        {!mainAnswer ? (
+          <Link href="/play?camera=1" className="pop mt-5 flex min-h-16 items-center justify-center gap-3 rounded-full border-[3px] border-ink bg-lime font-display text-xl font-semibold text-ink">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" />
+              <circle cx="12" cy="12.5" r="3.4" />
+            </svg>
             Open camera
           </Link>
-        )}
-        {mainAnswer && !hunt?.result && hunt?.completedAt && (
-          <Link href="/results" className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-full bg-surface-2 font-display font-bold">
-            Reveal now <span className="rounded-full bg-fg/10 px-2 py-0.5 text-[10px] uppercase tracking-wider">demo</span>
-          </Link>
-        )}
-        {hunt?.result && <Link href="/results" className="mt-4 flex min-h-12 items-center justify-center rounded-full bg-lime font-display font-bold text-ink">View results</Link>}
+        ) : result ? (
+          <Link href="/results" className="pop mt-5 flex min-h-14 items-center justify-center rounded-full border-[3px] border-ink bg-lime font-display text-lg font-semibold text-ink">See results</Link>
+        ) : mainAnswer.status === "submitted" ? (
+          <div className="mt-4 rounded-3xl bg-surface p-4">
+            <p>Locked in: <span className="font-display text-lg font-semibold">{mainAnswer.analysis?.category}</span></p>
+            <p className="mt-0.5 text-sm text-muted">Rarity scores are final when the hunt closes at {formatLocalReset(huntId)}.</p>
+            {hunt?.completedAt && (
+              <Link href="/results" className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-ink bg-surface font-display font-semibold">
+                Reveal now <DemoTag label="demo shortcut" />
+              </Link>
+            )}
+          </div>
+        ) : null}
 
-        <div className="mt-5">
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-faint">Bonus prompts · optional XP</div>
-          <ul className="space-y-1.5">
-            {bonus.map((id) => {
-              const a = hunt?.answers[id];
-              const closed = !!hunt?.result;
-              const content = (
-                <>
-                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${a ? (a.status === "skipped" ? "bg-line text-faint" : "bg-orange text-ink") : "border border-line text-faint"}`}>{a ? (a.status === "skipped" ? "–" : "✓") : "+"}</span>
-                  <span className={`flex-1 text-sm ${a ? "text-muted" : ""}`}>{PROMPTS_BY_ID[id].text}</span>
-                </>
-              );
-              return (
-                <li key={id}>
-                  {a || closed ? <div className="flex items-center gap-3 rounded-2xl px-2 py-2">{content}</div> : (
-                    <Link href={`/play?prompt=${id}`} className="flex min-h-11 items-center gap-3 rounded-2xl px-2 py-2 hover:bg-surface-2">{content}</Link>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-        <p className="mt-3 text-xs text-faint">Closes at {formatLocalReset(huntId)} your time. Same prompts for everyone.</p>
+        {/* Bonus prompts stay out of the way until asked for. */}
+        <button onClick={() => setShowBonus((v) => !v)} aria-expanded={showBonus} className="mt-4 flex min-h-12 w-full items-center justify-between rounded-full px-2 font-display font-semibold text-muted hover:text-fg">
+          <span>Bonus prompts · {bonusDone}/{bonus.length} done</span>
+          <motion.span animate={{ rotate: showBonus ? 180 : 0 }} aria-hidden="true">⌄</motion.span>
+        </button>
+        <AnimatePresence initial={false}>
+          {showBonus && (
+            <motion.ul initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="space-y-2 overflow-hidden">
+              {bonus.map((id) => {
+                const a = hunt?.answers[id];
+                const p = PROMPTS_BY_ID[id];
+                const body = (
+                  <>
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 font-bold ${a ? "border-ink bg-orange text-ink" : "border-line text-faint"}`}>{a ? (a.status === "skipped" ? "–" : "✓") : "+"}</span>
+                    <span className="flex-1">{p.text}{p.campus && campus && <span className="ml-1.5 text-xs font-semibold" style={{ color: campus.colors.primary }}>{campus.short}</span>}</span>
+                    {!a && !result && <span className="text-sm font-semibold text-leaf">+XP</span>}
+                  </>
+                );
+                return (
+                  <li key={id}>
+                    {a || result ? <div className="flex items-center gap-3 rounded-3xl bg-surface px-3 py-2.5 text-muted">{body}</div> : (
+                      <Link href={`/play?prompt=${id}`} className="flex min-h-14 items-center gap-3 rounded-3xl bg-surface px-3 py-2.5 active:scale-[0.98]">{body}</Link>
+                    )}
+                  </li>
+                );
+              })}
+            </motion.ul>
+          )}
+        </AnimatePresence>
       </section>
 
-      <Link href="/snap" className="mt-4 flex min-h-14 items-center justify-center gap-2 rounded-full border border-lime/50 font-display text-lg font-bold text-lime hover:bg-lime/10">
-        Spotted something? Snap a find
+      {/* Everything else is one tap away, but secondary. */}
+      <section className="mt-6" aria-label="More ways to play">
+        <div className="grid grid-cols-3 gap-2.5">
+          <Tile href="/snap" color="bg-sky" emoji="👀" title="Spotter Mode" sub="Snap anything" />
+          <Tile href="/quests" color="bg-orange" emoji="🧭" title="SideQuests" sub={readyQuests ? `${readyQuests} to claim!` : activeQuests.length ? `${activeQuests.length} active` : "Start one"} badge={readyQuests > 0} />
+          <Tile href="/journal" color="bg-pink" emoji="📔" title="Journal" sub={`${state.discoveries.length} finds`} />
+        </div>
+      </section>
+
+      <Link href="/leaderboard?scope=friends" className="mt-3 flex items-center gap-3 rounded-3xl bg-surface p-3.5">
+        <span className="flex -space-x-2">
+          {friends.slice(0, 4).map((f) => <span key={f.id} className="rounded-full ring-2 ring-surface"><OllieAvatar look={demoLook(f.id)} size={32} /></span>)}
+        </span>
+        <span className="flex-1 text-sm"><span className="font-semibold">{friendsPlayed.length} of {friends.length} friends</span> played today</span>
+        <DemoTag />
       </Link>
 
-      {/* SideQuests */}
-      <section className="mt-8" aria-labelledby="quests-h">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 id="quests-h" className="font-display text-lg font-bold">Your SideQuests</h2>
-          <Link href="/quests" className="text-sm font-semibold text-lime">See all</Link>
-        </div>
-        {active.length === 0 ? (
-          <Link href="/quests" className="block rounded-3xl bg-surface p-5 text-sm text-muted hover:bg-surface-2">No quests running. Start one and every photo you take can count toward it.</Link>
-        ) : (
-          <ul className="space-y-2">
-            {active.slice(0, 3).map((q) => (
-              <li key={q.quest.id}>
-                <Link href={q.status === "ready" ? `/quests#${q.quest.id}` : `/snap?quest=${q.quest.id}`} className={`block rounded-3xl p-4 ${q.status === "ready" ? "bg-forest ring-1 ring-lime" : "bg-surface hover:bg-surface-2"}`}>
-                  <div className="flex items-baseline justify-between">
-                    <span className="font-display font-bold">{q.quest.title}</span>
-                    <span className="text-xs tabular text-muted">{q.status === "ready" ? "Claim reward!" : `${q.found}/${q.slots.length}`}</span>
-                  </div>
-                  <div className="mt-2"><ProgressBar value={q.found / q.slots.length} label={`${q.quest.title} progress`} /></div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {/* Upcoming rewards */}
-      {upcoming.length > 0 && (
-        <section className="mt-8" aria-labelledby="rewards-h">
-          <h2 id="rewards-h" className="mb-3 font-display text-lg font-bold">Next for Ollie</h2>
-          <div className="grid grid-cols-2 gap-2">
-            {upcoming.map(({ c, p }) => (
-              <Link key={c.id} href="/ollie" className="rounded-3xl bg-surface p-3 hover:bg-surface-2">
-                <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-forest">
-                  <OllieSvg look={{ ...look, [c.slot]: lookValue(c) }} mood="still" crop={["hat", "glasses", "expression"].includes(c.slot) ? "head" : "full"} scene={c.slot === "scene"} className="h-full w-full" />
-                </div>
-                <div className="mt-2 truncate text-sm font-bold">{c.name}</div>
-                <div className="truncate text-[11px] text-faint">{unlockLabel(c.unlock)}</div>
-                <div className="mt-1.5"><ProgressBar value={p} color="bg-orange" /></div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Recent discoveries */}
-      {recent.length > 0 && (
-        <section className="mt-8" aria-labelledby="recent-h">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 id="recent-h" className="font-display text-lg font-bold">Recent discoveries</h2>
-            <Link href="/journal" className="text-sm font-semibold text-lime">Journal</Link>
-          </div>
-          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
-            {recent.map((d) => <RecentCard key={d.id} d={d} />)}
-          </div>
-        </section>
-      )}
-
-      {/* Friends */}
-      <section className="mt-8" aria-labelledby="friends-today">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 id="friends-today" className="font-display text-lg font-bold">Friends today</h2>
-          <DemoTag label="Demo friends" />
-        </div>
-        <ul className="divide-y divide-line/60 rounded-3xl bg-surface">
-          {demoFriends().map((f) => {
-            const played = demoFriendProgress(f, huntId, dayFraction) > 0;
-            return (
-              <li key={f.id} className="flex items-center gap-3 px-4 py-3">
-                <OllieAvatar look={demoLook(f.id)} size={38} />
-                <span className="flex-1 truncate font-medium">{f.username}</span>
-                <span className={`text-sm ${played ? "font-semibold text-lime" : "text-muted"}`}>{played ? "Played ✓" : "Not yet"}</span>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="mt-2 px-1 text-xs text-faint">You only see who played. Answers stay hidden until the hunt closes.</p>
-      </section>
-
-      {history.length > 0 && (
-        <section className="mt-8" aria-labelledby="previous">
-          <h2 id="previous" className="mb-3 font-display text-lg font-bold">Previous hunts</h2>
-          <ul className="space-y-2">
-            {history.map((h) => (
-              <li key={h.huntId}>
-                <Link href={`/results?hunt=${h.huntId}`} className="flex items-center justify-between rounded-2xl bg-surface px-4 py-3 hover:bg-surface-2">
-                  <span><span className="font-semibold">Hunt #{huntNumber(h.huntId)}</span><span className="ml-2 text-sm text-muted">{formatHuntDate(h.huntId)}</span></span>
-                  <span className="font-display text-lg font-bold tabular">{h.result!.main}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <p className="mt-10 text-center text-xs leading-relaxed text-faint">
-        Prototype. Photo checks, other players and rankings are simulated and labeled Demo. Your photos and progress stay on this device.
+      <p className="mt-8 text-center text-xs leading-relaxed text-faint">
+        Prototype: photo checks, other players and rankings are simulated (marked Demo). Your photos stay on this device.
+        {campus && <><br />{campus.disclaimer}</>}
       </p>
     </main>
   );
 }
 
-function RecentCard({ d }: { d: Discovery }) {
-  const url = usePhotoUrl(d.photoId);
+function Tile({ href, color, emoji, title, sub, badge }: { href: string; color: string; emoji: string; title: string; sub: string; badge?: boolean }) {
   return (
-    <Link href="/journal" className="w-28 shrink-0">
-      <div className="aspect-[4/5] overflow-hidden rounded-2xl bg-surface">
-        {/* eslint-disable-next-line @next/next/no-img-element -- local blob URL */}
-        {url && <img src={url} alt="" className="h-full w-full object-cover" />}
-      </div>
-      <div className="mt-1 truncate text-xs font-semibold">{d.category}</div>
+    <Link href={href} className="relative block rounded-3xl bg-surface p-3 text-center transition active:scale-95">
+      {badge && <span className="absolute right-2 top-2 h-3 w-3 rounded-full border-2 border-surface bg-orange" aria-hidden="true" />}
+      <motion.span whileHover={{ rotate: [0, -8, 8, 0] }} className={`mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-ink text-2xl ${color}`} aria-hidden="true">{emoji}</motion.span>
+      <span className="mt-2 block font-display text-[15px] font-semibold leading-tight">{title}</span>
+      <span className="block text-xs text-muted">{sub}</span>
     </Link>
   );
 }

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: { default: `${brand.name}: ${brand.tagline}`, template: `%s · ${brand.name}` },
   description: brand.shortDescription,
   applicationName: brand.name,
-  appleWebApp: { capable: true, title: brand.name, statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: brand.name, statusBarStyle: "default" },
   icons: { apple: "/icons/apple-touch-icon.png" },
 };
 

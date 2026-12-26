@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import { useGame, useNow } from "@/components/useGame";
 import { OllieAvatar } from "@/components/ollie/Ollie";
@@ -12,9 +13,9 @@ import { COUNTRY_BY_CODE } from "@/lib/demo/players";
 import { huntIdFor } from "@/lib/time";
 
 const SCOPES: Array<{ id: Scope; label: string }> = [
-  { id: "global", label: "Global" },
+  { id: "university", label: "Campus" },
   { id: "friends", label: "Friends" },
-  { id: "university", label: "University" },
+  { id: "global", label: "Global" },
   { id: "country", label: "Country" },
 ];
 const PERIODS: Array<{ id: Period; label: string }> = [
@@ -25,9 +26,19 @@ const PERIODS: Array<{ id: Period; label: string }> = [
 const PAGE = 25;
 
 export default function LeaderboardPage() {
+  return (
+    <Suspense>
+      <Leaderboard />
+    </Suspense>
+  );
+}
+
+function Leaderboard() {
   const state = useGame();
   const t = useNow(60_000);
-  const [scope, setScope] = useState<Scope>("global");
+  const params = useSearchParams();
+  const asked = params.get("scope") as Scope | null;
+  const [scope, setScope] = useState<Scope>(asked && SCOPES.some((s) => s.id === asked) ? asked : state.profile?.university ? "university" : "global");
   const [period, setPeriod] = useState<Period>("daily");
   const [shown, setShown] = useState(PAGE);
   const [schools, setSchools] = useState(false);
@@ -44,11 +55,14 @@ export default function LeaderboardPage() {
   return (
     <main className="safe-top px-5">
       <header className="flex items-center justify-between py-2">
-        <h1 className="font-display text-3xl font-bold tracking-tight">Leaderboard</h1>
-        <DemoTag label="Demo players" />
+        <h1 className="font-display text-3xl font-bold tracking-tight">Ranks</h1>
+        <div className="flex items-center gap-2">
+          <DemoTag label="Demo players" />
+          <Link href="/discover" className="rounded-full border-2 border-ink bg-sky px-3 py-1.5 font-display text-sm font-semibold text-ink">Gallery</Link>
+        </div>
       </header>
 
-      <div role="tablist" aria-label="Scope" className="mt-3 grid grid-cols-4 gap-1 rounded-full bg-surface p-1">
+      <div role="tablist" aria-label="Scope" className="mt-3 grid grid-cols-4 gap-1 rounded-full border-2 border-line bg-surface p-1">
         {SCOPES.map((s) => (
           <button
             key={s.id}
@@ -80,10 +94,10 @@ export default function LeaderboardPage() {
         <p className="mt-3 text-sm text-muted">
           {subtitle}
           {scope === "university" && !profile?.university && (
-            <> · <Link href="/profile" className="text-lime underline">add your school</Link></>
+            <> · <Link href="/profile" className="text-leaf underline">add your school</Link></>
           )}
           {scope === "country" && !profile?.country && (
-            <> · <Link href="/profile" className="text-lime underline">add your country</Link></>
+            <> · <Link href="/profile" className="text-leaf underline">add your country</Link></>
           )}
         </p>
       )}
@@ -91,7 +105,7 @@ export default function LeaderboardPage() {
       {scope === "university" && (
         <div className="mt-3 flex gap-2">
           {[["Players", false], ["Schools", true]].map(([label, v]) => (
-            <button key={String(label)} onClick={() => setSchools(v as boolean)} aria-pressed={schools === v} className={`min-h-9 rounded-full px-3.5 text-sm font-medium ${schools === v ? "bg-fg text-ink" : "bg-surface text-muted"}`}>{label as string}</button>
+            <button key={String(label)} onClick={() => setSchools(v as boolean)} aria-pressed={schools === v} className={`min-h-9 rounded-full px-3.5 text-sm font-medium ${schools === v ? "bg-forest text-lime" : "bg-surface text-muted"}`}>{label as string}</button>
           ))}
         </div>
       )}
@@ -100,7 +114,7 @@ export default function LeaderboardPage() {
         <>
           <ol className="mt-4 space-y-1.5" aria-label="School standings">
             {schoolRows.map((r) => (
-              <li key={r.school} className={`flex items-center gap-3 rounded-2xl px-3 py-3 ${r.includesMe ? "bg-lime/10 ring-1 ring-lime/50" : "bg-surface"}`}>
+              <li key={r.school} className={`flex items-center gap-3 rounded-2xl px-3 py-3 ${r.includesMe ? "bg-lime/30 ring-2 ring-ink" : "bg-surface"}`}>
                 <span className="w-8 text-center font-display font-bold tabular text-muted">{r.rank}</span>
                 <span className="flex-1 truncate font-semibold">{r.school}</span>
                 <span className="text-xs text-faint">{r.players} players</span>
@@ -151,7 +165,7 @@ function Podium({ rows, myLook }: { rows: BoardRow[]; myLook: OllieLook }) {
           <OllieAvatar look={lookFor(r, myLook)} size={i === 1 ? 60 : 46} ring={r.me} />
           <div className="mt-2 w-full truncate text-center text-xs font-semibold">{r.username}</div>
           <div className="font-display text-sm font-bold tabular text-muted">{r.score.toLocaleString()}</div>
-          <div className={`mt-2 flex w-full items-start justify-center rounded-t-2xl pt-2 font-display text-xl font-bold ${heights[i]} ${i === 1 ? "bg-lime text-ink" : "bg-surface-2"}`}>
+          <div className={`mt-2 flex w-full items-start justify-center rounded-t-2xl pt-2 font-display text-xl font-bold ${heights[i]} ${i === 1 ? "border-[3px] border-b-0 border-ink bg-lime text-ink" : "border-2 border-b-0 border-line bg-surface"}`}>
             {r.rank}
           </div>
         </div>
@@ -163,7 +177,7 @@ function Podium({ rows, myLook }: { rows: BoardRow[]; myLook: OllieLook }) {
 function Row({ r, floating = false, myLook }: { r: BoardRow; floating?: boolean; myLook: OllieLook }) {
   const flag = r.country ? COUNTRY_BY_CODE[r.country]?.flag : null;
   return (
-    <li className={`flex list-none items-center gap-3 rounded-2xl px-3 py-2.5 ${r.me ? "bg-lime/10 ring-1 ring-lime/50" : "bg-surface"} ${floating ? "shadow-2xl shadow-black backdrop-blur" : ""}`}>
+    <li className={`flex list-none items-center gap-3 rounded-2xl px-3 py-2.5 ${r.me ? "bg-[#ecffb8] ring-2 ring-ink" : "bg-surface"} ${floating ? "shadow-xl" : ""}`}>
       <span className="w-9 text-center font-display font-bold tabular text-muted">{r.rank}</span>
       <OllieAvatar look={lookFor(r, myLook)} size={38} ring={r.me} />
       <div className="min-w-0 flex-1">
@@ -177,7 +191,7 @@ function Row({ r, floating = false, myLook }: { r: BoardRow; floating?: boolean;
         </div>
       </div>
       {r.change !== null && r.change !== 0 && (
-        <span className={`text-xs font-semibold tabular ${r.change > 0 ? "text-lime" : "text-danger"}`} aria-label={`${r.change > 0 ? "up" : "down"} ${Math.abs(r.change)}`}>
+        <span className={`text-xs font-semibold tabular ${r.change > 0 ? "text-leaf" : "text-danger"}`} aria-label={`${r.change > 0 ? "up" : "down"} ${Math.abs(r.change)}`}>
           {r.change > 0 ? "▲" : "▼"}{Math.abs(r.change)}
         </span>
       )}

@@ -87,7 +87,7 @@ export function CameraCapture({ promptText, onCapture, onClose }: { promptText: 
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-8 text-center">
           <p className="font-display text-xl font-bold text-white">Camera access is off</p>
           <p className="text-sm text-white/70">Allow camera access in your browser settings, or take the photo with your phone&apos;s camera app.</p>
-          <button onClick={() => fileRef.current?.click()} className="min-h-12 rounded-full bg-lime px-6 font-display font-bold text-ink">
+          <button onClick={() => fileRef.current?.click()} className="min-h-12 rounded-full pop border-[3px] border-ink bg-lime px-6 font-display font-bold text-ink">
             Open phone camera
           </button>
         </div>

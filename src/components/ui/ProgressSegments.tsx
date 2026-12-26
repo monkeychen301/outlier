@@ -5,7 +5,7 @@ export function ProgressSegments({ states, current }: { states: Array<"done" | "
         <span
           key={i}
           className={`h-1.5 flex-1 rounded-full transition-colors ${
-            s === "done" ? "bg-lime" : s === "skipped" ? "bg-faint" : i === current ? "bg-fg/60" : "bg-line"
+            s === "done" ? "bg-lime" : s === "skipped" ? "bg-faint" : i === current ? "bg-fg/40" : "bg-line"
           }`}
         />
       ))}

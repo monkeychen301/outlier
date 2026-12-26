@@ -5,7 +5,7 @@ const GREETINGS = {
   morning: ["Morning! Today's prompt is a good one.", "Good morning, explorer.", "Fresh day, fresh finds."],
   afternoon: ["Spotted anything odd today?", "Afternoon light is great for photos.", "Keep your eyes open on the walk back."],
   evening: ["Evening walks are full of surprises.", "Golden hour, anyone?", "Still time for one good find."],
-  night: ["Night owl hunt? I'm in.", "Shadows are extra dramatic tonight.", "Rest up. There's a new hunt soon."],
+  night: ["Night owl hunt? I'm in.", "Shadows are extra dramatic tonight.", "One good find before bed?"],
 };
 
 export function greeting(hour: number, seed: string, done: boolean): string {
@@ -17,11 +17,12 @@ export function greeting(hour: number, seed: string, done: boolean): string {
 export function reaction(tier: string | null, valid: boolean): string {
   if (!valid) return "Hmm, that one didn't count. Want to try again?";
   switch (tier) {
-    case "outlier": return "WHOA. Almost nobody found that!";
-    case "exceptional": return "That's an incredible find!";
-    case "rare": return "Ooh, rare! Nicely spotted.";
-    case "unusual": return "Off the beaten path. I like it.";
-    case "common": return "A classic! Points are points.";
+    case "outlier": return "I'M EVERY COLOR AT ONCE. Almost nobody found that!";
+    case "standout": return "Look at me glow! That's a standout find.";
+    case "wildFind": return "Purple AND pink? That's a wild find!";
+    case "colorShift": return "Ooh, I'm shifting blue! Nicely spotted.";
+    case "spotted": return "Spotted! A little off the beaten path.";
+    case "camouflaged": return "Lots of people found this too, so I'm blending in. Points are points!";
     default: return "Great find! I'll remember that one.";
   }
 }

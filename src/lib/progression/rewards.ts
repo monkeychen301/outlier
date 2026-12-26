@@ -51,7 +51,7 @@ export function explorePhotoXpToday(state: GameState, now: number): number {
 export function goldenCount(state: GameState): number {
   return Object.values(state.hunts)
     .flatMap((h) => h.result?.prompts ?? [])
-    .filter((p) => p.score.tier === "exceptional" || p.score.tier === "outlier").length;
+    .filter((p) => p.score.tier === "standout" || p.score.tier === "outlier").length;
 }
 
 export interface UnlockContext {

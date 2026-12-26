@@ -25,7 +25,8 @@ const ZIPF_CONCEPTS = 80;
 
 export function crowdFor(huntId: string, prompt: Prompt): Crowd {
   const rand = seededRandom(`crowd:${huntId}:${prompt.id}`);
-  const players = 1600 + Math.floor(rand() * 2200);
+  // Campus prompts are only answered by that campus, so their crowds are smaller.
+  const players = prompt.campus ? 560 + Math.floor(rand() * 700) : 1600 + Math.floor(rand() * 2200);
   const validRate = prompt.kind === "creative" ? 0.82 : 0.88;
   const totalValid = Math.round(players * validRate);
 

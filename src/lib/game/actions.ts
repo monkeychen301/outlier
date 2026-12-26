@@ -3,6 +3,8 @@ import { computeHuntResult } from "../demo/results";
 import { promptsForHunt } from "../prompts/schedule";
 import { award, diffRewards, explorePhotoXpToday, syncDerivedXp, type RewardSummary } from "../progression/rewards";
 import { XP } from "../progression/levels";
+import { TIER_META } from "../scoring/rarity";
+import { campusFor } from "../../config/campuses";
 import { QUESTS_BY_ID } from "../progression/quests";
 import type { CosmeticSlot } from "../progression/cosmetics";
 import { clearAllLocalData, getState, setState } from "../store/local";
@@ -37,10 +39,17 @@ export function markItemsSeen(ids: string[]) {
   setState((s) => ({ ...s, seenItems: [...new Set([...s.seenItems, ...ids])] }));
 }
 
+/** Today's prompts for this player's community (campus or general). */
+export function huntPromptIds(huntId: string, university = getState().profile?.university): string[] {
+  return promptsForHunt(huntId, campusFor(university)?.id).map((p) => p.id);
+}
+
 export function ensureHunt(huntId: string): HuntRecord {
   const existing = getState().hunts[huntId];
-  if (existing) return existing;
-  const record: HuntRecord = { huntId, promptIds: promptsForHunt(huntId).map((p) => p.id), answers: {}, startedAt: Date.now() };
+  const promptIds = huntPromptIds(huntId);
+  // Keep a started hunt as is. An untouched one follows campus changes.
+  if (existing && (Object.keys(existing.answers).length > 0 || existing.promptIds.join() === promptIds.join())) return existing;
+  const record: HuntRecord = { huntId, promptIds, answers: {}, startedAt: Date.now() };
   setState((s) => ({ ...s, hunts: { ...s.hunts, [huntId]: record } }));
   return record;
 }
@@ -121,7 +130,8 @@ export function scoreHunt(huntId: string): RewardSummary {
     const result = computeHuntResult(h);
     let next: GameState = { ...s, hunts: { ...s.hunts, [huntId]: { ...h, result } } };
     for (const p of result.prompts) {
-      if (p.score.tier) next = award(next, `rarity:${huntId}:${p.promptId}`, XP.rarity[p.score.tier], `${p.score.tier[0].toUpperCase()}${p.score.tier.slice(1)} answer`);
+      if (p.score.tier) next = award(next, `rarity:${huntId}:${p.promptId}`, XP.rarity[p.score.tier], `${TIER_META[p.score.tier].label} answer`);
+      if (p.score.oneOfAFind) next = award(next, `one-of-a-find:${huntId}:${p.promptId}`, XP.oneOfAFind, "One of a Find");
     }
     return next;
   });

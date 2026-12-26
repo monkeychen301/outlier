@@ -67,6 +67,23 @@ describe("schedule", () => {
     expect(p[0].everyday).toBe(true);
     expect(new Set(p.map((x) => x.id)).size).toBe(4);
   });
+
+  it("gives campus players campus prompts while keeping a general prompt anyone can do", () => {
+    for (const day of ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23"]) {
+      const p = promptsForHunt(day, "boston-college");
+      expect(p).toHaveLength(4);
+      expect(new Set(p.map((x) => x.id)).size).toBe(4);
+      expect(p.some((x) => x.campus === "boston-college")).toBe(true);
+      expect(p.some((x) => !x.campus)).toBe(true);
+      expect(p[0].everyday).toBe(true);
+    }
+    const mains = ["2026-12-20", "2026-12-21"].map((d) => promptsForHunt(d, "boston-college")[0]);
+    expect(mains.filter((m) => m.campus).length).toBe(1);
+  });
+
+  it("ignores unknown campuses", () => {
+    expect(promptsForHunt("2026-12-20", "nowhere").map((p) => p.id)).toEqual(promptsForHunt("2026-12-20").map((p) => p.id));
+  });
 });
 
 describe("migration", () => {

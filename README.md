@@ -1,10 +1,18 @@
 # Outlier
 
-**Find what nobody else finds.**
+**Born to blend in. Built to stand out.**
 
 Outlier is a daily real-world photo exploration game with a chameleon guide, **Ollie the Outlier**. Everyone gets the same main Daily Hunt prompt (plus optional bonus prompts). You go out and photograph something that answers it, and the fewer players who find the same thing, the more points you get. Between hunts you take on SideQuests, fill your Discovery Journal, level up and dress up Ollie.
 
 > "Outlier" is a working name pending trademark clearance. The name, tagline and logo are configurable in `src/config/brand.ts`.
+
+## Status: Phase 1.6, simpler and bubblier, launching at Boston College
+
+- **One big thing:** Home is Ollie, today's prompt and an "Open camera" button. A camera button in the middle of the nav opens today's hunt (or Spotter Mode once you've played) from anywhere.
+- **Bubbly look:** warm cream background, Fredoka and Nunito rounded type, chunky pressable buttons, bouncy Ollie reactions.
+- **Ollie's color change:** results start with Ollie camouflaged, then a wave of color sweeps over him in the tier's color: Camouflaged, Spotted, Color Shift, Wild Find, Standout, Outlier. Unique answers in big crowds earn **One of a Find**.
+- **Campus launch:** Boston College prompt pack, campus leaderboard first, campus gallery, campus-colors cosmetics. Campus players alternate campus and general main prompts and always have one prompt they can do from home. Add schools in `src/config/campuses.ts`.
+- **Less clutter:** two-screen onboarding, fewer stats, bonus prompts tucked away, settings collapsed.
 
 ## Status: Phase 1.5, Ollie, progression and SideQuests
 

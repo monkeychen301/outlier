@@ -29,11 +29,12 @@ function nextOpen(h: HuntRecord): string | null {
   return h.promptIds.find((id) => !h.answers[id]) ?? null;
 }
 
-export function HuntPlayer({ practice = false, promptId }: { practice?: boolean; promptId?: string | null }) {
+export function HuntPlayer({ practice = false, promptId, camera = false }: { practice?: boolean; promptId?: string | null; camera?: boolean }) {
   const state = useGame();
   const router = useRouter();
   const [huntId] = useState(() => currentHuntId());
-  const [phase, setPhase] = useState<Phase>({ kind: "intro" });
+  // Coming from the big camera button: skip the intro and open the camera right away.
+  const [phase, setPhase] = useState<Phase>({ kind: camera ? "capture" : "intro" });
   const [confirmSkip, setConfirmSkip] = useState(false);
   // Which prompt this screen is about. Fixed once chosen so the rewards screen stays put.
   const [currentId, setCurrentId] = useState<string | null>(null);
@@ -79,7 +80,7 @@ export function HuntPlayer({ practice = false, promptId }: { practice?: boolean;
     return (
       <main className="safe-top safe-bottom flex min-h-dvh flex-col px-5 pb-6">
         <RewardsScreen
-          title={isMain ? "Locked in! Rarity is revealed when the hunt closes." : "Bonus find locked in."}
+          title={isMain ? "Locked in! When the hunt closes, I'll change color to show how rare it was." : "Bonus find locked in."}
           say={phase.say}
           rewards={phase.rewards}
           actions={[
@@ -97,23 +98,17 @@ export function HuntPlayer({ practice = false, promptId }: { practice?: boolean;
         <Link href="/" className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-muted hover:text-fg" aria-label="Back to home (progress is saved)">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </Link>
-        <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-widest ${isMain || practice ? "bg-lime text-ink" : "bg-orange text-ink"}`}>
+        <span className={`rounded-full border-2 border-ink px-3 py-1 font-display text-sm font-semibold ${isMain || practice ? "bg-lime text-ink" : "bg-orange text-ink"}`}>
           {practice ? "Practice" : isMain ? "Daily Hunt" : `Bonus ${bonusIndex} of ${hunt!.promptIds.length - 1}`}
         </span>
       </header>
 
       <AnimatePresence mode="wait">
         <motion.section key={prompt.id} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: 0.22 }} className="flex flex-1 flex-col">
-          <div className="mt-6">
-            <span className={`text-xs font-bold uppercase tracking-widest ${prompt.kind === "creative" ? "text-tier-rare" : "text-lime"}`}>
-              {prompt.kind === "creative" ? "Open prompt" : "Find it"}
-            </span>
-            <h1 className="mt-3 font-display text-[2.35rem] font-bold leading-[1.04] tracking-tight">{prompt.text}</h1>
-            <p className="mt-3 text-sm text-muted">
-              {prompt.kind === "creative"
-                ? "Any honest interpretation counts. Rarity is based on what you show, so think sideways."
-                : "Rarer valid answers score more. The obvious answer is probably everyone's answer."}
-              {isMain && " This prompt decides today's leaderboard."}
+          <div className="mt-4">
+            <h1 className="font-display text-[2.35rem] font-semibold leading-[1.04] tracking-tight">{prompt.text}</h1>
+            <p className="mt-3 text-muted">
+              {prompt.kind === "creative" ? "Any honest take counts. Think sideways!" : "The obvious answer is everyone's answer. Go rare."}
             </p>
           </div>
 
@@ -130,8 +125,8 @@ export function HuntPlayer({ practice = false, promptId }: { practice?: boolean;
             </div>
           ) : (
             <div className="mt-auto space-y-3 pt-8">
-              <Ollie say={isMain ? "I believe in your weird ideas." : "Bonus round! Extra XP, no pressure."} mood="think" className="mb-2" />
-              <Button className="w-full min-h-16 text-lg" onClick={() => setPhase({ kind: "capture" })}>Open camera</Button>
+              <Ollie say={isMain ? "What's something nobody else will think of?" : "Bonus round! Extra XP, no pressure."} mood="think" expression="expr-cool" className="mb-2 rounded-[var(--radius-card)] border-[3px] border-ink" />
+              <Button className="w-full min-h-16 text-xl" onClick={() => setPhase({ kind: "capture" })}>Open camera</Button>
               <Button variant="ghost" className="w-full" onClick={() => setConfirmSkip(true)}>{practice ? "Skip practice" : "Skip this prompt"}</Button>
             </div>
           )}
@@ -168,7 +163,7 @@ function HuntComplete({ huntId }: { huntId: string }) {
         {hunt?.promptIds.map((id) => <Thumb key={id} photoId={hunt.answers[id]?.photoId} />)}
       </div>
       <div className="mt-auto w-full space-y-3 pt-10">
-        <Link href="/results" className="flex min-h-14 items-center justify-center gap-2 rounded-full bg-lime font-display text-lg font-bold text-ink">
+        <Link href="/results" className="flex min-h-14 items-center justify-center gap-2 rounded-full pop border-[3px] border-ink bg-lime font-display text-lg font-bold text-ink">
           Reveal now <span className="rounded-full bg-ink/15 px-2 py-0.5 text-[11px] uppercase tracking-wider">demo</span>
         </Link>
         <Link href="/quests" className="flex min-h-14 items-center justify-center rounded-full bg-surface-2 font-display text-lg font-bold">Go on a SideQuest</Link>
@@ -183,7 +178,7 @@ function HuntClosed({ huntId }: { huntId: string }) {
     <main className="safe-top flex min-h-dvh flex-col items-center justify-center px-8 text-center">
       <h1 className="font-display text-2xl font-bold">Today&apos;s results are revealed</h1>
       <p className="mt-2 text-muted">You revealed early (demo), so the remaining bonus prompts are closed. A new hunt starts at {formatLocalReset(huntId)}.</p>
-      <Link href="/results" className="mt-6 rounded-full bg-lime px-6 py-3 font-display font-bold text-ink">See results</Link>
+      <Link href="/results" className="mt-6 rounded-full pop border-[3px] border-ink bg-lime px-6 py-3 font-display font-bold text-ink">See results</Link>
     </main>
   );
 }
@@ -207,7 +202,7 @@ function PracticeResult({ result }: { result: AnalysisResult }) {
         <p className="text-sm font-semibold uppercase tracking-widest text-muted">Practice result <DemoTag className="ml-1" /></p>
         <h1 className="mt-4 font-display text-3xl font-bold">{result.category}</h1>
         <div className="mt-3">{s.tier && <TierBadge tier={s.tier} size="lg" />}</div>
-        <div className="mt-6 font-display text-8xl font-bold text-lime tabular">{s.score}</div>
+        <div className="mt-6 font-display text-8xl font-bold text-leaf tabular">{s.score}</div>
         <p className="mt-2 text-muted">
           {Math.max(0.1, (count / totalValid) * 100).toFixed(1)}% of {totalValid.toLocaleString()} practice players found this.
         </p>
@@ -216,7 +211,7 @@ function PracticeResult({ result }: { result: AnalysisResult }) {
         </p>
       </div>
       <div className="mt-auto pt-10">
-        <Link href="/play" className="flex min-h-14 items-center justify-center rounded-full bg-lime font-display text-lg font-bold text-ink">
+        <Link href="/play" className="flex min-h-14 items-center justify-center rounded-full pop border-[3px] border-ink bg-lime font-display text-lg font-bold text-ink">
           Start today&apos;s hunt
         </Link>
       </div>

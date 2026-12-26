@@ -7,8 +7,12 @@
  */
 import { useId, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { SKINS } from "@/lib/progression/cosmetics";
+import { SKINS, type Skin } from "@/lib/progression/cosmetics";
 import type { OllieLook } from "@/lib/store/types";
+import { LAUNCH_CAMPUS } from "@/config/campuses";
+
+/** Campus cosmetics use the launch campus's colors for now; per-campus colors come with more schools. */
+const CAMPUS_COLORS = LAUNCH_CAMPUS.colors;
 
 export type OllieMood = "idle" | "cheer" | "wow" | "think" | "still";
 export type Expression = "expr-happy" | "expr-excited" | "expr-sleepy" | "expr-cool" | "expr-silly" | "expr-surprised";
@@ -92,6 +96,26 @@ function Scene({ id }: { id: string }) {
           <rect y="150" width="200" height="20" fill="#5FA8C7" />
         </g>
       );
+    case "scene-campus": // generic Collegiate Gothic quad, no real building or mark
+      return (
+        <g>
+          <rect width="200" height="170" fill="#FBE7B5" />
+          <circle cx="30" cy="28" r="12" fill="#FFF4D6" />
+          <g fill="#B9AE9C" stroke="#6E6457" strokeWidth="1.5">
+            <path d="M 14 140 V 58 L 26 40 L 38 58 V 140 Z" />
+            <path d="M 0 140 V 84 H 70 V 140 Z" />
+          </g>
+          <g fill="#6E6457">
+            {[10, 26, 42, 58].map((x) => <path key={x} d={`M ${x} 120 V 102 Q ${x + 4} 94 ${x + 8} 102 V 120 Z`} />)}
+            <path d="M 22 72 V 62 Q 26 56 30 62 V 72 Z" />
+          </g>
+          <path d="M 0 140 C 60 128, 140 146, 200 132 V 170 H 0 Z" fill="#4C9A5B" />
+          <rect y="156" width="200" height="14" fill="#3B7F48" />
+          <path d="M 150 40 h 30 v 14 h -30 z" fill={CAMPUS_COLORS.primary} />
+          <path d="M 150 40 v 40" stroke="#6E6457" strokeWidth="2" />
+          <path d="M 150 47 h 30" stroke={CAMPUS_COLORS.secondary} strokeWidth="3" />
+        </g>
+      );
     default: // meadow
       return (
         <g>
@@ -140,6 +164,15 @@ function Hat({ id }: { id: string }) {
           <path d="M 122 76 C 118 48, 168 44, 170 74 Z" fill="#4FB3FF" />
           <rect x="120" y="68" width="52" height="10" rx="5" fill="#2F86D6" />
           <circle cx="146" cy="44" r="7" fill="#FAF9F0" />
+        </g>
+      );
+    case "hat-campus":
+      return (
+        <g stroke="#0B2E22" strokeWidth="2.5">
+          <path d="M 122 76 C 118 48, 168 44, 170 74 Z" fill={CAMPUS_COLORS.primary} />
+          <path d="M 128 58 C 140 52, 156 52, 166 60" fill="none" stroke={CAMPUS_COLORS.secondary} strokeWidth="4" />
+          <rect x="120" y="68" width="52" height="10" rx="5" fill={CAMPUS_COLORS.secondary} />
+          <circle cx="146" cy="44" r="7" fill={CAMPUS_COLORS.secondary} />
         </g>
       );
     case "hat-party":
@@ -239,6 +272,15 @@ function Accessory({ id }: { id: string }) {
         <g stroke="#0B2E22" strokeWidth="2.5" strokeLinejoin="round">
           <path d="M 116 104 C 124 112, 138 114, 146 112 L 146 120 C 136 124, 120 120, 112 112 Z" fill="#FF881C" />
           <path d="M 122 114 l -6 20 l 9 0 l 4 -18 z" fill="#FF6A00" />
+        </g>
+      );
+    case "acc-campus-scarf":
+      return (
+        <g stroke="#0B2E22" strokeWidth="2.5" strokeLinejoin="round">
+          <path d="M 116 104 C 124 112, 138 114, 146 112 L 146 120 C 136 124, 120 120, 112 112 Z" fill={CAMPUS_COLORS.primary} />
+          <path d="M 122 114 l -6 20 l 9 0 l 4 -18 z" fill={CAMPUS_COLORS.primary} />
+          <path d="M 119 124 h 8 M 117 130 h 8" stroke={CAMPUS_COLORS.secondary} strokeWidth="3" />
+          <path d="M 128 112 v 8 M 138 113 v 8" stroke={CAMPUS_COLORS.secondary} strokeWidth="3" />
         </g>
       );
     case "acc-camera":
@@ -346,11 +388,13 @@ export interface OllieSvgProps {
   scene?: boolean;
   className?: string;
   title?: string;
+  /** Overrides the equipped skin, e.g. with a rarity tier color during the reveal. */
+  skinOverride?: Skin;
 }
 
-export function OllieSvg({ look, mood = "idle", expression, crop = "full", scene = true, className, title }: OllieSvgProps) {
+export function OllieSvg({ look, mood = "idle", expression, crop = "full", scene = true, className, title, skinOverride }: OllieSvgProps) {
   const uid = useId().replace(/:/g, "");
-  const skin = SKINS[look.skin] ?? SKINS["skin-original"];
+  const skin = skinOverride ?? SKINS[look.skin] ?? SKINS["skin-original"];
   const expr = (expression ?? look.expression ?? "expr-happy") as Expression;
   const bodyFill = skin.gradient ? `url(#g${uid})` : skin.body;
   const m = MOODS[mood];

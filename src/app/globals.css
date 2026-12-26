@@ -1,36 +1,39 @@
 @import "tailwindcss";
-@import "@fontsource-variable/space-grotesk";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/fredoka";
+@import "@fontsource-variable/nunito";
 
 @theme {
-  --color-ink: #0c100e;
-  --color-bg: #121614;
-  --color-surface: #1a201d;
-  --color-surface-2: #232b27;
-  --color-line: #303a35;
-  --color-fg: #faf9f0;
-  --color-muted: #a9b0aa;
-  --color-faint: #737c76;
+  /* Warm, bubbly light theme. Forest + lime stay the brand core. */
+  --color-ink: #13201a;
+  --color-bg: #fff7e8;
+  --color-surface: #ffffff;
+  --color-surface-2: #f6eedb;
+  --color-line: #eadcc0;
+  --color-fg: #1d2a23;
+  --color-muted: #5b675f;
+  --color-faint: #8a918b;
   --color-lime: #c6ff37;
   --color-lime-dim: #9fd12a;
   --color-forest: #124b35;
   --color-forest-deep: #0c3526;
+  --color-leaf: #1f7a52;
   --color-orange: #ff881c;
-  --color-danger: #ff6b5e;
-  --color-tier-common: #9aa0aa;
-  --color-tier-unusual: #5ec8ff;
-  --color-tier-rare: #b49bff;
-  --color-tier-exceptional: #ffb547;
-  --color-tier-outlier: #c6ff37;
+  --color-sun: #ffd23f;
+  --color-sky: #4fc3f7;
+  --color-pink: #ff6fb5;
+  --color-grape: #9b5cff;
+  --color-cream: #faf9f0;
+  --color-ocean: #1877c9;
+  --color-danger: #e5484d;
 
-  --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fredoka Variable", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Nunito Variable", ui-rounded, system-ui, sans-serif;
 
-  --radius-card: 1.75rem;
+  --radius-card: 2rem;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html,
@@ -47,7 +50,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-lime);
+  outline: 3px solid var(--color-leaf);
   outline-offset: 3px;
   border-radius: 8px;
 }
@@ -55,6 +58,34 @@ body {
 .font-display {
   font-family: var(--font-display);
 }
+
+/* Chunky "pressable" look for primary buttons and cards. */
+.pop {
+  box-shadow: 0 5px 0 rgb(19 32 26 / 0.9);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.pop:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 rgb(19 32 26 / 0.9);
+}
+.bubble {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: 0 2px 0 var(--color-line), 0 10px 24px -14px rgb(18 75 53 / 0.35);
+}
+.font-display {
+  letter-spacing: -0.01em;
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-6deg); }
+  75% { transform: rotate(6deg); }
+}
+.wiggle-hover:hover { animation: wiggle 0.4s ease-in-out; }
+@keyframes hue {
+  to { filter: hue-rotate(360deg); }
+}
+.hue-cycle { animation: hue 3s linear infinite; }
 
 .tabular {
   font-variant-numeric: tabular-nums;
@@ -83,5 +114,12 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@layer base {
+  /* White cards float on the cream background. */
+  .bg-surface {
+    box-shadow: 0 2px 0 var(--color-line), 0 10px 22px -16px rgb(18 75 53 / 0.35);
   }
 }

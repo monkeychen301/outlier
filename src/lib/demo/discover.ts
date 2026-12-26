@@ -39,32 +39,35 @@ const CAPTIONS: Record<Exclude<Collection, "rarest">, string[]> = {
   unexpected: ["A tiny mushroom growing in a radiator", "A message in a library book from 1974", "A seashell in the middle of campus", "Snow on exactly one flower", "A ladybug on a laptop hinge", "A door painted on a wall"],
 };
 
-export function discoverItems(today: string, days = 7): DiscoverItem[] {
-  const players = demoPlayers();
+/** With a campus, entries come from that campus's hunts and players (the campus gallery). */
+export function discoverItems(today: string, days = 7, campus?: { id: string; name: string } | null): DiscoverItem[] {
+  const everyone = demoPlayers();
+  const locals = campus ? everyone.filter((p) => p.university === campus.name) : [];
+  const players = locals.length >= 10 ? locals : everyone;
   const items: DiscoverItem[] = [];
   for (let d = 1; d <= days; d++) {
     const huntId = addDays(today, -d);
     if (huntId < LAUNCH_HUNT_ID) continue;
-    const prompts = promptsForHunt(huntId);
+    const prompts = promptsForHunt(huntId, campus?.id);
     for (const p of prompts) {
       for (const c of rarestFinds(huntId, p, 1)) {
         const rand = seededRandom(`disc:${huntId}:${p.id}:${c.key}`);
         const who = players[Math.floor(rand() * players.length)];
         items.push({
-          id: `${huntId}:${p.id}:${c.key}`, huntId, promptId: p.id, title: c.category, byline: who.username, bylineHue: who.hue,
+          id: `${campus?.id ?? "all"}:${huntId}:${p.id}:${c.key}`, huntId, promptId: p.id, title: c.category, byline: who.username, bylineHue: who.hue,
           likes: 20 + Math.floor(rand() * 400), collection: "rarest",
           art: { hue: Math.floor(rand() * 360), shape: Math.floor(rand() * 4), rot: Math.floor(rand() * 90) },
         });
       }
     }
     for (const col of Object.keys(CAPTIONS) as Array<keyof typeof CAPTIONS>) {
-      const rand = seededRandom(`disc:${huntId}:${col}`);
+      const rand = seededRandom(`disc:${campus?.id ?? "all"}:${huntId}:${col}`);
       const caption = CAPTIONS[col][(d + hashString(col)) % CAPTIONS[col].length];
       const creative = prompts.filter((p) => p.kind === "creative");
       const prompt = creative[Math.floor(rand() * creative.length)] ?? PROMPTS[0];
       const who = players[Math.floor(rand() * players.length)];
       items.push({
-        id: `${huntId}:${col}`, huntId, promptId: prompt.id, title: caption, byline: who.username, bylineHue: who.hue,
+        id: `${campus?.id ?? "all"}:${huntId}:${col}`, huntId, promptId: prompt.id, title: caption, byline: who.username, bylineHue: who.hue,
         likes: 60 + Math.floor(rand() * 900), collection: col,
         art: { hue: Math.floor(rand() * 360), shape: Math.floor(rand() * 4), rot: Math.floor(rand() * 90) },
       });

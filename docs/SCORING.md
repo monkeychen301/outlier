@@ -60,11 +60,20 @@ The suggested starting formula works, but it has three problems:
 
 Tiers use the smoothed frequency, except **Outlier**, which needs both a raw frequency ≤ 0.2% **and** ≥ 500 valid answers on that prompt:
 
-- **Common**: more than 12%
-- **Unusual**: 4–12%
-- **Rare**: 1–4%
-- **Exceptional**: under 1%
-- **Outlier**: ≤ 0.2% with a meaningful sample
+Each tier is also a color Ollie turns when results are revealed (`src/components/ollie/RarityReveal.tsx`):
+
+| Tier | Smoothed share of players | Ollie becomes |
+|---|---|---|
+| **Camouflaged** | more than 12% | muted, natural greens and browns |
+| **Spotted** | 5–12% | bright green |
+| **Color Shift** | 2.5–5% | blue and turquoise |
+| **Wild Find** | 1–2.5% | purple and pink |
+| **Standout** | under 1% | orange and gold |
+| **Outlier** | ≤ 0.2% raw, with ≥ 500 valid answers | multicolored rainbow |
+
+### One of a Find
+
+A special achievement for a genuinely unique answer: the player is the only one in their answer group (`categoryCount === 1`), the check was confident (not provisional), and the prompt has at least **200** valid answers. It shows as a badge on the reveal and results, counts toward the "One of a Find" badge, and pays 50 bonus XP once per prompt.
 
 ## 6. Open-ended (creative) prompts
 

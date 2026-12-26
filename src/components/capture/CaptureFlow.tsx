@@ -9,6 +9,7 @@ import { motion } from "motion/react";
 import { CameraCapture } from "@/components/hunt/CameraCapture";
 import { useBlobUrl } from "@/components/hunt/usePhotoUrl";
 import { useGame } from "@/components/useGame";
+import { OllieSays } from "@/components/ollie/Ollie";
 import { Button } from "@/components/ui/Button";
 import { DemoTag } from "@/components/ui/DemoTag";
 import { getVisionProvider, type AnalysisResult } from "@/lib/ai";
@@ -105,7 +106,7 @@ export function CaptureFlow({
               transition={{ duration: 1.1, repeat: Infinity, ease: "linear" }}
             />
           </PhotoFrame>
-          <p className="text-center font-display font-semibold text-muted">Ollie is taking a look…</p>
+          <OllieSays say="Hmm, let me take a look…" expression="expr-cool" />
         </div>
       )}
       {step.kind === "verdict" && (
@@ -125,7 +126,7 @@ export function CaptureFlow({
 function PhotoFrame({ photo, children }: { photo: Blob; children?: React.ReactNode }) {
   const url = useBlobUrl(photo);
   return (
-    <div className="relative mb-4 aspect-[4/5] w-full overflow-hidden rounded-[var(--radius-card)] bg-surface">
+    <div className="relative mb-4 aspect-[4/5] w-full overflow-hidden rounded-[var(--radius-card)] border-[3px] border-ink bg-surface">
       {/* eslint-disable-next-line @next/next/no-img-element -- local blob URL */}
       {url && <img src={url} alt="Your photo" className="h-full w-full object-cover" />}
       {children}
@@ -159,7 +160,7 @@ function Describe({ photo, onRetake, onSubmit }: { photo: Blob; onRetake: () => 
         maxLength={60}
         placeholder="e.g. moss growing in a sidewalk crack"
         autoComplete="off"
-        className="mb-3 h-14 w-full rounded-2xl border border-line bg-surface px-4 text-lg outline-none placeholder:text-faint focus:border-lime"
+        className="mb-3 h-14 w-full rounded-2xl border-2 border-line bg-surface px-4 text-lg outline-none placeholder:text-faint focus:border-leaf"
       />
       <div className="flex gap-3">
         <Button type="button" variant="secondary" className="flex-1" onClick={onRetake}>Retake</Button>
@@ -174,9 +175,17 @@ function Verdict({
 }: { step: { photo: Blob; result: AnalysisResult }; left: number; acceptLabel: string; onRetake: () => void; onAccept: () => void; onSkip?: () => void }) {
   const { result } = step;
   const ok = result.verdict !== "invalid";
-  const tone = result.verdict === "valid" ? "text-lime" : result.verdict === "uncertain" ? "text-tier-exceptional" : "text-danger";
+  const tone = result.verdict === "valid" ? "text-leaf" : result.verdict === "uncertain" ? "text-orange" : "text-danger";
+  const say = result.verdict === "valid"
+    ? `Ooh, ${/^[aeiou]/i.test(result.category) ? "an" : "a"} ${result.category.toLowerCase()}! That counts.`
+    : result.verdict === "uncertain"
+      ? "I'm not totally sure about this one. It'll count for now, and get a second look."
+      : "Hmm, I don't think that matches. Want to try another?";
   return (
     <div aria-live="polite">
+      <div className="mb-3">
+        <OllieSays say={say} expression={result.verdict === "valid" ? "expr-excited" : result.verdict === "uncertain" ? "expr-surprised" : "expr-sleepy"} bounce={result.verdict === "valid"} />
+      </div>
       <PhotoFrame photo={step.photo}>
         <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-black/70 p-4 backdrop-blur-md">
           <div className={`flex items-center gap-2 font-display text-sm font-bold uppercase tracking-wider ${tone}`}>

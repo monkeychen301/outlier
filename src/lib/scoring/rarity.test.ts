@@ -15,7 +15,7 @@ describe("scoreAnswer", () => {
     expect(uncommon.score).toBeLessThan(rare.score);
     expect(rare.score).toBeGreaterThanOrEqual(95);
     expect(rare.tier).toBe("outlier");
-    expect(common.tier).toBe("common");
+    expect(common.tier).toBe("camouflaged");
   });
 
   it("never drops a valid answer below the minimum", () => {
@@ -32,6 +32,18 @@ describe("scoreAnswer", () => {
   it("reserves Outlier for meaningful sample sizes", () => {
     expect(scoreAnswer({ verdict: "valid", categoryCount: 1, totalValid: 200 }).tier).not.toBe("outlier");
     expect(scoreAnswer({ verdict: "valid", categoryCount: 1, totalValid: 800 }).tier).toBe("outlier");
+  });
+
+  it("orders the six Ollie tiers by rarity", () => {
+    const tiers = [600, 150, 70, 30, 10, 1].map((c) => scoreAnswer({ verdict: "valid", categoryCount: c, totalValid: 2000 }).tier);
+    expect(tiers).toEqual(["camouflaged", "spotted", "colorShift", "wildFind", "standout", "outlier"]);
+  });
+
+  it("awards One of a Find only for unique, confident answers in a big enough crowd", () => {
+    expect(scoreAnswer({ verdict: "valid", categoryCount: 1, totalValid: 400 }).oneOfAFind).toBe(true);
+    expect(scoreAnswer({ verdict: "valid", categoryCount: 1, totalValid: 50 }).oneOfAFind).toBe(false);
+    expect(scoreAnswer({ verdict: "valid", categoryCount: 2, totalValid: 4000 }).oneOfAFind).toBe(false);
+    expect(scoreAnswer({ verdict: "uncertain", categoryCount: 1, totalValid: 4000 }).oneOfAFind).toBe(false);
   });
 
   it("caps uncertain answers until reviewed", () => {

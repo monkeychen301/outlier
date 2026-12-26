@@ -18,7 +18,7 @@ function Snap() {
   const params = useSearchParams();
   const state = useGame();
   const quest = QUESTS_BY_ID[params.get("quest") ?? ""];
-  const [capturing, setCapturing] = useState(false);
+  const [capturing, setCapturing] = useState(params.get("camera") === "1");
   const [done, setDone] = useState<{ rewards: RewardSummary; say: string } | null>(null);
   const progress = quest ? questProgress(quest, state.quests[quest.id], state.discoveries) : null;
   const open = useMemo(() => {
@@ -69,17 +69,17 @@ function Snap() {
         <Link href={quest ? "/quests" : "/"} className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-muted hover:text-fg" aria-label="Back">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </Link>
-        <span className="rounded-full bg-forest px-3 py-1 text-xs font-bold uppercase tracking-widest text-lime">{quest ? "SideQuest" : "Explore"}</span>
+        <span className="rounded-full bg-forest px-3 py-1 text-xs font-bold uppercase tracking-widest text-lime">{quest ? "SideQuest" : "Spotter Mode"}</span>
       </header>
-      <h1 className="mt-4 font-display text-[2.1rem] font-bold leading-[1.05] tracking-tight">{quest ? quest.title : "Spotted something interesting?"}</h1>
-      <p className="mt-2 text-muted">{quest ? quest.description : "Photograph it for your Discovery Journal. It can count toward collections and any active SideQuests."}</p>
+      <h1 className="mt-4 font-display text-[2.1rem] font-bold leading-[1.05] tracking-tight">{quest ? quest.title : "Spotted something cool?"}</h1>
+      <p className="mt-2 text-muted">{quest ? quest.description : "Snap anything interesting. It goes in your journal and counts toward SideQuests."}</p>
 
       {quest && open.length > 1 && !capturing && (
         <div className="mt-5">
           <p className="mb-2 text-sm font-semibold">Which one is this?</p>
           <div className="flex flex-wrap gap-2">
             {open.map((s) => (
-              <button key={s.slot.id} onClick={() => setTarget(s.slot.id)} aria-pressed={chosen?.slot.id === s.slot.id} className={`min-h-10 rounded-full px-4 text-sm font-semibold ${chosen?.slot.id === s.slot.id ? "bg-lime text-ink" : "bg-surface text-muted"}`}>
+              <button key={s.slot.id} onClick={() => setTarget(s.slot.id)} aria-pressed={chosen?.slot.id === s.slot.id} className={`min-h-11 rounded-full border-2 px-4 text-sm font-semibold ${chosen?.slot.id === s.slot.id ? "border-ink bg-lime text-ink" : "border-line bg-surface text-muted"}`}>
                 {s.slot.label}
               </button>
             ))}
@@ -90,7 +90,7 @@ function Snap() {
       {capturing ? (
         <div className="mt-6">
           <CaptureFlow
-            title={quest ? `${quest.title}${chosen && open.length > 1 ? `: ${chosen.slot.label}` : ""}` : "New discovery"}
+            title={quest ? `${quest.title}${chosen && open.length > 1 ? `: ${chosen.slot.label}` : ""}` : "Spotter Mode: snap anything interesting"}
             questTags={quest && chosen ? chosen.slot.match : undefined}
             acceptLabel="Add to journal"
             onAccept={accept}
@@ -99,8 +99,8 @@ function Snap() {
         </div>
       ) : (
         <div className="mt-auto space-y-3 pt-8">
-          <Ollie say={quest ? quest.tip : "Look for things other people walk past."} mood="think" />
-          <Button className="w-full min-h-16 text-lg" onClick={() => setCapturing(true)}>Open camera</Button>
+          <Ollie say={quest ? quest.tip : "Look for things other people walk past."} mood="think" className="rounded-[var(--radius-card)] border-[3px] border-ink" />
+          <Button className="w-full min-h-16 text-xl" onClick={() => setCapturing(true)}>Open camera</Button>
           <p className="text-center text-xs text-faint">The first {XP.explorePhotosPerDay} exploration photos each day earn photo XP. New discoveries, journal entries and quests always count.</p>
         </div>
       )}

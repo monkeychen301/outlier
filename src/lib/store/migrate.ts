@@ -6,9 +6,24 @@ import { DEFAULT_LOOK, EMPTY_STATE, type GameState } from "./types";
  * answers are turned into journal discoveries.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- untyped data from older saves */
+const OLD_TIERS: Record<string, string> = { common: "camouflaged", unusual: "spotted", rare: "colorShift", exceptional: "standout" };
+
+/** Saves made before the six Ollie tiers used the old five tier names. */
+function renameTiers(hunts: Record<string, any>) {
+  for (const h of Object.values<any>(hunts ?? {})) {
+    for (const p of h?.result?.prompts ?? []) {
+      if (p?.score?.tier && OLD_TIERS[p.score.tier]) p.score.tier = OLD_TIERS[p.score.tier];
+      if (p?.score && p.score.oneOfAFind === undefined) p.score.oneOfAFind = false;
+    }
+  }
+  return hunts;
+}
+
 export function migrate(raw: any): GameState {
   if (!raw || typeof raw !== "object") return EMPTY_STATE;
-  if (raw.version === 2) return { ...EMPTY_STATE, ...raw, profile: raw.profile ? { ...raw.profile, ollie: { ...DEFAULT_LOOK, ...raw.profile.ollie } } : null };
+  if (raw.version === 2) {
+    return { ...EMPTY_STATE, ...raw, hunts: renameTiers(raw.hunts ?? {}), profile: raw.profile ? { ...raw.profile, ollie: { ...DEFAULT_LOOK, ...raw.profile.ollie } } : null };
+  }
 
   const state: GameState = { ...EMPTY_STATE, profile: null, hunts: {}, discover: raw.discover ?? EMPTY_STATE.discover, demoDayOffset: raw.demoDayOffset ?? 0 };
   if (raw.profile) state.profile = { ...raw.profile, ollie: DEFAULT_LOOK };
@@ -23,6 +38,7 @@ export function migrate(raw: any): GameState {
       });
     }
   }
+  renameTiers(state.hunts);
   return state;
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */

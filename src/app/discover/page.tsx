@@ -9,6 +9,7 @@ import { DemoTag } from "@/components/ui/DemoTag";
 import { reportItem, toggleLike } from "@/lib/game/actions";
 import { COLLECTIONS, discoverItems, promptLabel, type Collection, type DiscoverItem } from "@/lib/demo/discover";
 import { formatHuntDate, huntIdFor } from "@/lib/time";
+import { campusFor } from "@/config/campuses";
 
 const REPORT_REASONS = ["Shows a person without consent", "Private information", "Inappropriate or unsafe", "Copyright", "Spam or not a real answer"];
 
@@ -17,24 +18,27 @@ export default function DiscoverPage() {
   const t = useNow(60_000);
   const today = t ? huntIdFor(t) : null;
   const [collection, setCollection] = useState<Collection>("rarest");
-  const [day, setDay] = useState<string>("all");
-  const [prompt, setPrompt] = useState<string>("all");
+  const campus = campusFor(state.profile?.university);
+  const [mine, setMine] = useState(!!campus);
   const [reporting, setReporting] = useState<DiscoverItem | null>(null);
 
-  const all = useMemo(() => (today ? discoverItems(today) : []), [today]);
-  const days = [...new Set(all.map((i) => i.huntId))];
-  const promptIds = [...new Set(all.filter((i) => day === "all" || i.huntId === day).map((i) => i.promptId))];
-  const items = all.filter(
-    (i) => i.collection === collection && (day === "all" || i.huntId === day) && (prompt === "all" || i.promptId === prompt) && !state.discover.reports.includes(i.id),
-  );
+  const all = useMemo(() => (today ? discoverItems(today, 7, mine ? campus : null) : []), [today, mine, campus]);
+  const items = all.filter((i) => i.collection === collection && !state.discover.reports.includes(i.id));
 
   return (
     <main className="safe-top px-5">
       <header className="flex items-center justify-between py-2">
-        <h1 className="font-display text-3xl font-bold tracking-tight">Discover</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight">{mine && campus ? `${campus.short} gallery` : "Gallery"}</h1>
         <DemoTag label="Demo gallery" />
       </header>
       <p className="text-sm text-muted">Standout finds from closed hunts. Today&apos;s answers stay hidden until the hunt closes.</p>
+      {campus && (
+        <div className="mt-3 grid grid-cols-2 gap-1 rounded-full border-2 border-line bg-surface p-1" role="tablist" aria-label="Whose finds">
+          {[[true, campus.name], [false, "Everyone"]].map(([v, label]) => (
+            <button key={String(v)} role="tab" aria-selected={mine === v} onClick={() => setMine(v as boolean)} className={`min-h-10 rounded-full font-display text-sm font-semibold ${mine === v ? "bg-lime text-ink" : "text-muted"}`}>{label as string}</button>
+          ))}
+        </div>
+      )}
 
       <div className="no-scrollbar -mx-5 mt-4 flex gap-2 overflow-x-auto px-5" role="tablist" aria-label="Collections">
         {COLLECTIONS.map((c) => (
@@ -48,19 +52,6 @@ export default function DiscoverPage() {
             {c.label}
           </button>
         ))}
-      </div>
-
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <label className="sr-only" htmlFor="f-day">Date</label>
-        <select id="f-day" value={day} onChange={(e) => { setDay(e.target.value); setPrompt("all"); }} className="min-h-11 rounded-2xl border border-line bg-surface px-3 text-sm">
-          <option value="all">All dates</option>
-          {days.map((d) => <option key={d} value={d}>{formatHuntDate(d, { weekday: "short" })}</option>)}
-        </select>
-        <label className="sr-only" htmlFor="f-prompt">Prompt</label>
-        <select id="f-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} className="min-h-11 rounded-2xl border border-line bg-surface px-3 text-sm">
-          <option value="all">All prompts</option>
-          {promptIds.map((p) => <option key={p} value={p}>{promptLabel(p).replace(/^Find /, "")}</option>)}
-        </select>
       </div>
 
       <ul className="mt-4 columns-2 gap-3 [&>li]:mb-3">
@@ -130,7 +121,7 @@ function Card({ item, tall, liked, onReport }: { item: DiscoverItem; tall: boole
             onClick={() => toggleLike(item.id)}
             aria-pressed={liked}
             aria-label={liked ? "Unlike" : "Like"}
-            className={`flex min-h-10 items-center gap-1.5 rounded-full px-2 text-sm font-semibold transition ${liked ? "text-lime" : "text-muted hover:text-fg"}`}
+            className={`flex min-h-10 items-center gap-1.5 rounded-full px-2 text-sm font-semibold transition ${liked ? "text-leaf" : "text-muted hover:text-fg"}`}
           >
             <motion.svg width="18" height="18" viewBox="0 0 24 24" animate={{ scale: liked ? [1, 1.35, 1] : 1 }} transition={{ duration: 0.3 }} aria-hidden="true">
               <path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" />

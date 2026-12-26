@@ -6,8 +6,8 @@
 | react, react-dom 19 | UI | MIT |
 | motion 15 | Animations | MIT |
 | tailwindcss 4 | Styling | MIT |
-| @fontsource-variable/space-grotesk | Display font (Space Grotesk) | SIL Open Font License 1.1 |
-| @fontsource-variable/inter | Body font (Inter) | SIL Open Font License 1.1 |
+| @fontsource-variable/fredoka | Display font (Fredoka) | SIL Open Font License 1.1 |
+| @fontsource-variable/nunito | Body font (Nunito) | SIL Open Font License 1.1 |
 | typescript, eslint, vitest | Dev tooling | Apache-2.0 / MIT / MIT |
 | sharp | Dev-only icon generation | Apache-2.0 |
 

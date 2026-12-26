@@ -13,7 +13,7 @@ import { allQuestProgress, type QuestProgress } from "@/lib/progression/quests";
 import type { RewardSummary } from "@/lib/progression/rewards";
 import type { OllieLook } from "@/lib/store/types";
 
-const DIFF_COLORS = { Easy: "text-lime", Medium: "text-tier-unusual", Hard: "text-orange" };
+const DIFF_COLORS = { Easy: "text-leaf", Medium: "text-ocean", Hard: "text-orange" };
 
 export default function QuestsPage() {
   const state = useGame();
@@ -28,7 +28,7 @@ export default function QuestsPage() {
     <main className="safe-top px-5">
       <header className="flex items-center justify-between py-2">
         <h1 className="font-display text-3xl font-bold tracking-tight">SideQuests</h1>
-        <Link href="/snap" className="min-h-11 rounded-full bg-lime px-4 py-2.5 text-sm font-bold text-ink">Snap a find</Link>
+        <Link href="/snap" className="min-h-11 rounded-full pop border-[3px] border-ink bg-lime px-4 py-2.5 text-sm font-bold text-ink">Snap a find</Link>
       </header>
       <p className="text-sm text-muted">Optional missions at your own pace. One photo can count for several quests at once.</p>
 
@@ -40,7 +40,7 @@ export default function QuestsPage() {
               <Button className="w-full" onClick={() => setClaimed({ q, rewards: claimQuest(q.quest.id) })}>Claim reward</Button>
             ) : (
               <div className="flex gap-2">
-                <Link href={`/snap?quest=${q.quest.id}`} className="flex min-h-12 flex-1 items-center justify-center rounded-full bg-lime font-display font-bold text-ink">Add a find</Link>
+                <Link href={`/snap?quest=${q.quest.id}`} className="flex min-h-12 flex-1 items-center justify-center rounded-full pop border-[3px] border-ink bg-lime font-display font-bold text-ink">Add a find</Link>
                 <button onClick={() => abandonQuest(q.quest.id)} className="min-h-12 rounded-full px-4 text-sm font-semibold text-faint hover:text-fg">Drop</button>
               </div>
             )}
@@ -68,7 +68,7 @@ export default function QuestsPage() {
         {claimed && (
           <motion.div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setClaimed(null)}>
             <motion.div role="dialog" aria-label="Quest reward" className="w-full max-w-sm rounded-[var(--radius-card)] bg-surface p-6 text-center" initial={{ scale: 0.8, y: 20 }} animate={{ scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 18 }} onClick={(e) => e.stopPropagation()}>
-              <p className="text-xs font-bold uppercase tracking-widest text-lime">Quest complete</p>
+              <p className="text-xs font-bold uppercase tracking-widest text-leaf">Quest complete</p>
               <h2 className="mt-1 font-display text-2xl font-bold">{claimed.q.quest.title}</h2>
               <div className="relative mx-auto mt-4 w-56">
                 <Burst count={20} radius={120} />
@@ -80,7 +80,7 @@ export default function QuestsPage() {
               <p className="text-orange font-display font-bold">+{claimed.rewards.xpGained} XP</p>
               <div className="mt-5 flex gap-2">
                 <Button variant="secondary" className="flex-1" onClick={() => setClaimed(null)}>Nice</Button>
-                <Link href="/ollie" className="flex min-h-12 flex-1 items-center justify-center rounded-full bg-lime font-display font-bold text-ink">Try it on</Link>
+                <Link href="/ollie" className="flex min-h-12 flex-1 items-center justify-center rounded-full pop border-[3px] border-ink bg-lime font-display font-bold text-ink">Try it on</Link>
               </div>
             </motion.div>
           </motion.div>
@@ -132,7 +132,7 @@ function QuestCard({ q, look, children }: { q: QuestProgress; look: OllieLook; c
           <ProgressBar value={q.found / q.slots.length} label={`${q.quest.title} progress`} />
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {q.slots.map((s) => (
-              <li key={s.slot.id} className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${s.discovery ? "bg-lime/15 text-lime" : "bg-surface-2 text-faint"}`}>
+              <li key={s.slot.id} className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${s.discovery ? "bg-lime/15 text-leaf" : "bg-surface-2 text-faint"}`}>
                 {s.discovery ? `✓ ${s.discovery.category}` : s.slot.label}
               </li>
             ))}

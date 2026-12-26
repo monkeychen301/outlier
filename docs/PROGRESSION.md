@@ -28,3 +28,14 @@ Everything here runs on-device in the prototype (localStorage + IndexedDB). The 
 
 ## School leaderboard
 - Score = average main score per player per hunt played, minimum 5 players. Big schools get no advantage from headcount.
+
+## Rarity reveal (Phase 1.6)
+- Results open on the main prompt. Ollie starts camouflaged, then changes to the tier color (see docs/SCORING.md, section 5).
+- Rarity XP: Spotted 10, Color Shift 20, Wild Find 35, Standout 60, Outlier 100. One of a Find adds 50.
+- Golden Ollie: 3 Standout-or-better results.
+
+## Campuses
+- `src/config/campuses.ts` lists campuses (name, colors, disclaimer, break dates). Boston College is first.
+- `src/lib/prompts/campus/<campus>.ts` holds each campus's prompt pack. Campus prompts carry the `campus` tag, so they count for the Campus Spirit and Campus Explorer quests and the Campus collection.
+- Schedule: campus main prompt on even days, general on odd days, and a general prompt among the bonus prompts every day. During listed breaks campus players get the general hunt.
+- Campus cosmetics: Campus colors beanie (Campus Spirit quest), Campus colors scarf (level 3), Campus quad scene (Campus Explorer quest), Campus Ollie skin in maroon and gold (Campus collection). They use plain school colors, never logos or marks.

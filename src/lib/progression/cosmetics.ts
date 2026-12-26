@@ -41,7 +41,22 @@ export const SKINS: Record<string, Skin> = {
   "skin-midnight": { body: "#24305E", shade: "#18214A", outline: "#05081A", belly: "#3B4C8A", stripe: "#C6FF37", eye: "#3A4A85" },
   "skin-ocean": { body: "#2EC4B6", shade: "#1E9E92", outline: "#06302C", belly: "#9DF0E6", stripe: "#0E6BA8", eye: "#4ED8CB" },
   "skin-city": { body: "#B8BEC6", shade: "#959CA6", outline: "#1F2329", belly: "#E2E5E9", stripe: "#FF881C", eye: "#CED3D9" },
-  "skin-campus": { body: "#2B4C9B", shade: "#1F3A7A", outline: "#0A1530", belly: "#5F7FCC", stripe: "#F2C14E", eye: "#4466B8" },
+  // Campus colors: maroon and gold for the Boston College launch.
+  "skin-campus": { body: "#A3241C", shade: "#7E1611", outline: "#2E0705", belly: "#E7C980", stripe: "#E0B95E", eye: "#B8392F" },
+};
+
+/**
+ * Ollie's rarity colors. When a result is revealed, Ollie changes from
+ * camouflaged into the color of the answer's tier. Not equippable: they are
+ * earned fresh with every reveal.
+ */
+export const TIER_SKINS: Record<string, Skin> = {
+  camouflaged: { body: "#9DAA86", shade: "#7F8C6A", outline: "#2F3A28", belly: "#C3CCAE", stripe: "#7A6E54", eye: "#AAB693" },
+  spotted: { body: "#5BE36A", shade: "#3DBB4F", outline: "#0B3A1C", belly: "#B4F7BB", stripe: "#FFD23F", eye: "#7BEB87" },
+  colorShift: { body: "#3FC8E8", shade: "#2A9FC9", outline: "#0A2A4A", belly: "#C2F4FF", stripe: "#1B5FD1", eye: "#5ED6F0", gradient: ["#3FA9FF", "#2EE6D6"] },
+  wildFind: { body: "#C45CFF", shade: "#9A3FD9", outline: "#3A0D4A", belly: "#F3C9FF", stripe: "#FFE14D", eye: "#D27BFF", gradient: ["#A35CFF", "#FF5CC8"] },
+  standout: { body: "#FFB020", shade: "#E88A10", outline: "#4A2205", belly: "#FFE7A8", stripe: "#FFF4C4", eye: "#FFC34D", gradient: ["#FFD23F", "#FF7A1C"] },
+  outlier: { body: "#C6FF37", shade: "#9FD12A", outline: "#1B1B2F", belly: "#FFFFFF", stripe: "#FFFFFF", eye: "#FFE83F", gradient: ["#FF5E5E", "#FFB347", "#FFE83F", "#6BE36B", "#4FB3FF", "#9C6BFF", "#FF6FB5"] },
 };
 
 export const COSMETICS: Cosmetic[] = [
@@ -56,7 +71,7 @@ export const COSMETICS: Cosmetic[] = [
   { id: "skin-midnight", slot: "skin", name: "Midnight Ollie", unlock: { type: "collection", id: "shadows" } },
   { id: "skin-campus", slot: "skin", name: "Campus Ollie", unlock: { type: "collection", id: "campus" } },
   { id: "skin-glacier", slot: "skin", name: "Glacier Ollie", unlock: { type: "collection", id: "winter" } },
-  { id: "skin-golden", slot: "skin", name: "Golden Ollie", unlock: { type: "achievement", id: "golden", label: "Earn 3 Exceptional or Outlier results" } },
+  { id: "skin-golden", slot: "skin", name: "Golden Ollie", unlock: { type: "achievement", id: "golden", label: "Earn 3 Standout or Outlier results" } },
   // Patterns
   { id: "pattern-stripes", slot: "pattern", name: "Stripes", unlock: { type: "default" } },
   { id: "none-pattern", slot: "pattern", name: "Plain", unlock: { type: "default" } },
@@ -73,6 +88,7 @@ export const COSMETICS: Cosmetic[] = [
   { id: "hat-crown", slot: "hat", name: "Tiny crown", unlock: { type: "level", level: 20 } },
   { id: "hat-safari", slot: "hat", name: "Safari hat", unlock: { type: "quest", id: "first-steps" } },
   { id: "hat-mini", slot: "hat", name: "Mini Explorer hat", unlock: { type: "quest", id: "tiny-wonders" } },
+  { id: "hat-campus", slot: "hat", name: "Campus colors beanie", unlock: { type: "quest", id: "campus-spirit" } },
   { id: "hat-sprout", slot: "hat", name: "Sprout", unlock: { type: "collection", id: "plants" } },
   // Glasses
   { id: "none-glasses", slot: "glasses", name: "None", unlock: { type: "default" } },
@@ -88,6 +104,7 @@ export const COSMETICS: Cosmetic[] = [
   { id: "none-accessory", slot: "accessory", name: "None", unlock: { type: "default" } },
   { id: "acc-bowtie", slot: "accessory", name: "Bow tie", unlock: { type: "level", level: 7 } },
   { id: "acc-scarf", slot: "accessory", name: "Cozy scarf", unlock: { type: "quest", id: "texture-tour" } },
+  { id: "acc-campus-scarf", slot: "accessory", name: "Campus colors scarf", unlock: { type: "level", level: 3 } },
   { id: "acc-binoculars", slot: "accessory", name: "Binoculars", unlock: { type: "quest", id: "bird-watcher" } },
   { id: "acc-camera", slot: "accessory", name: "Pocket camera", unlock: { type: "collection", id: "everyday" } },
   { id: "acc-birdbuddy", slot: "accessory", name: "Bird buddy", unlock: { type: "collection", id: "animals" } },
@@ -108,6 +125,7 @@ export const COSMETICS: Cosmetic[] = [
   { id: "scene-cosmos", slot: "scene", name: "Cosmos", unlock: { type: "level", level: 15 } },
   { id: "scene-explorer", slot: "scene", name: "Explorer's map", unlock: { type: "quest", id: "window-to-the-world" } },
   { id: "scene-sunset", slot: "scene", name: "Sunset", unlock: { type: "quest", id: "golden-hour" } },
+  { id: "scene-campus", slot: "scene", name: "Campus quad", unlock: { type: "quest", id: "campus-explorer" } },
   { id: "scene-lake", slot: "scene", name: "Mirror lake", unlock: { type: "collection", id: "symmetry" } },
 ];
 
